@@ -166,6 +166,10 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
 
 - **Claude Code**: runs `claude -p ... --output-format stream-json` with `--permission-mode
   acceptEdits` and the role's `--allowedTools`. Chat keeps context via `--resume`.
+- **Permissions** (`.claude/settings.json`, Claude Code only): denies `Edit` on `.harness/**` and `Read` on `.env`,
+  `.env.local`, `.env.production`, `secrets/**`; allows the board CLI, the gate and read-only git without a prompt.
+  Deny rules hold in the loop and in your own sessions. They do not cover shell commands (`cat .env`) or Codex,
+  so the gate still checks board JSON and tracked secret files. Put personal overrides in `.claude/settings.local.json`.
 - **Codex**: runs `codex exec --json --full-auto`. Chat context is replayed from history.
   Check the flags against your installed Codex version.
 - **Asks from Codex to Claude**: Codex's sandbox may block network access for commands it runs.
