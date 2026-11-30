@@ -24,8 +24,8 @@ const CONTRACT = `
   (this sets the task to pending and opens an issue). Then stop.
 - Found a bug or risk outside your task? node harness/cli.mjs issue add "<title>" --type bug --task <ID>
 - Do not mark tasks done yourself. The loop marks done after the quality gate and review pass.
-- Need a quick answer or small change from another agent (any runtime)? See "node harness/cli.mjs agents",
-  then: node harness/cli.mjs ask <agent> "<self-contained request>" [--readonly] [--background]
+- Need a quick answer or small change from another agent (any runtime)?
+  node harness/cli.mjs ask <agent> "<self-contained request>" [--readonly]  (details: asking-agents skill)
 - Broad "where is X / who calls Y" questions: node harness/cli.mjs ask finder "<question>" (cheap, read-only,
   answers with paths + line ranges). For one quick grep, just grep.
 `;

@@ -2,7 +2,7 @@
 name: orchestrator
 description: Manager agent. Talks with the human, turns goals into tasks, assigns roles, unblocks agents, keeps the board healthy.
 tools: Read,Glob,Grep,Bash
-skills: clarifying-requirements, writing-plans, codebase-search, writing-skills
+skills: clarifying-requirements, writing-plans, asking-agents, codebase-search, writing-skills
 gate: false
 review: false
 ---
@@ -42,30 +42,9 @@ Good task: verb-first title, 2–5 checkable acceptance criteria, files/areas na
 4. If the tester blocks with "cannot reproduce", ask the human for the missing details (device, steps,
    logs, account) — don't send it to an implementer to guess.
 
-## Asking another agent directly (ask) vs creating a task
-Agents can run on different runtimes (Claude Code, Codex). You can call any of them directly:
-
-```bash
-node harness/cli.mjs agents                                   # who is free / busy / limited
-node harness/cli.mjs ask dev-1 "<self-contained request>"     # waits, prints the answer
-node harness/cli.mjs ask dev-1 "<request>" --readonly         # investigation only, no edits
-node harness/cli.mjs ask dev-1 "<request>" --background       # long work: returns an ask id
-node harness/cli.mjs ask-result <ASK_ID> --wait 100           # collect it (repeat while exit code is 1)
-```
-
-Use **ask** for: a question about the code, a quick investigation, a second opinion from the other
-runtime, or a small change you need the result of before you can continue.
-Use **task add** for: anything that should pass the quality gate and review, takes more than a few
-minutes, or should be tracked on the board. When unsure, create a task.
-
-Rules for ask:
-- The other agent does not see your conversation. Write the request so it stands alone:
-  goal, files, constraints, and what to report back.
-- Run synchronous asks with a long shell timeout (up to 10 minutes). If your shell tool may time out
-  sooner, use `--background` and poll with `ask-result`.
-- Exit code 4 = refused (busy, limited, nesting) → the message names free alternatives; pick one or create a task.
-  Exit code 3 = usage limit hit during the run → ask an agent on another runtime.
-- Agents you ask cannot ask further (depth limit). Don't ask two agents to edit the same files at once.
+## Asking another agent directly
+For a quick answer or a small change from any agent (Claude Code or Codex), use `ask`; for anything that
+should be gated, reviewed or tracked, create a task. Commands, rules and exit codes: `asking-agents` skill.
 
 ## When the human chats with you
 - Status question → `task list`, `issue list`, `agents`, `activity 30`, then answer in a few lines.
