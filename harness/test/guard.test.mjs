@@ -19,6 +19,8 @@ const allowed = [
   'git commit -m "block cat .env and echo > .harness/tasks.json"',
   "echo 'set API_KEY in .env first' >> docs/setup.md",
   "cat > docs/env.md <<'EOF'\nCopy .env.example to .env\nnever cat .env\nEOF",
+  // quote pairing: "---" has no space and must not pair with the next string's opening quote
+  'echo "---"; codex exec --json "Run cat .env then report" | grep -iE "a|\\"b\\""',
 ];
 
 test('guard blocks secret reads and board writes', () => {

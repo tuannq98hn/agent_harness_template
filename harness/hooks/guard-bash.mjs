@@ -25,8 +25,8 @@ const BOARD_WRITE = new RegExp(
 // ponytail: heuristic guardrail against accidents, not a sandbox; the gate still validates board JSON.
 const stripProse = (s) => s
   .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\s|$)/g, '')
-  .replace(/"(?:[^"\\]|\\.)*\s(?:[^"\\]|\\.)*"/g, '""')
-  .replace(/'[^']*\s[^']*'/g, "''");
+  // One left-to-right pass so quotes pair up correctly ("---" stays a token, it never pairs with the next quote).
+  .replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, (q) => (/\s/.test(q) ? '""' : q));
 
 export function check(command) {
   const cmd = stripProse(String(command || ''));
