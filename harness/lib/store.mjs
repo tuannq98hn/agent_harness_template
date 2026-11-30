@@ -404,7 +404,7 @@ export function createBugTasks(issueId, { repro = true } = {}, by = 'human') {
       title: `Reproduce ${i.id}: ${i.title}`, role: 'tester', priority: prio, kind: 'repro', issue_ref: i.id,
       description: `Reproduce issue ${i.id} and document it so another agent can fix it without guessing.\n\n` +
         `Reported: ${i.description || '(no details — ask in a block if you need more)'}\n${i.task ? `Related task: ${i.task}\n` : ''}` +
-        `Follow agents/tester.md section A and docs/agent-workflows/bug-reproduction.md.`,
+        `Follow the bug-repro-report skill (.agents/skills/bug-repro-report/SKILL.md).`,
       acceptance: [
         `${report} written from docs/bugs/_template.md: environment, numbered steps, expected vs actual, evidence, frequency`,
         `A failing test for the bug exists and is skipped with "${i.id}" (or the report explains why no test is possible)`,
