@@ -19,7 +19,7 @@ import path from 'node:path';
 import {
   ROOT, P, ensureState, loadConfig, loadRole, getTasks, updateTask, addIssue, updateIssue, getIssues,
   getAgents, setAgent, writeJson, readJson, mutate, logActivity, unavailableRuntimes, runtimeOf, pidAlive, now,
-  readDoc, bugReportPath, syncSkills, syncAgents, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
+  readDoc, bugReportPath, syncSkills, syncAgents, worktreesOn, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
 } from './lib/store.mjs';
 import { runAgent, stopAll, killTree, checkRuntime, maybeProbeLimits, restoreHomeRuntimes, fallbackRuntime } from './lib/runner.mjs';
 
@@ -153,9 +153,6 @@ function runGate(cwd) {
     child.on('close', (code) => { clearTimeout(timer); gateChild = null; resolve({ ok: code === 0, output }); });
   });
 }
-
-// use_worktrees: true / false, or unset = automatic (on when agents run in parallel).
-const worktreesOn = (loop) => loop.use_worktrees ?? (Number(loop.max_parallel) > 1);
 
 function prepareWorkspace(t) {
   if (!worktreesOn(L())) return ROOT;

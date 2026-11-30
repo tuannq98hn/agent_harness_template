@@ -32,6 +32,8 @@ export const P = {
 };
 
 export const STATUSES = ['todo', 'in-progress', 'done', 'pending'];
+// loop.use_worktrees: true / false, or unset = automatic (on when agents run in parallel).
+export const worktreesOn = (loop) => loop.use_worktrees ?? (Number(loop.max_parallel) > 1);
 export const now = () => new Date().toISOString();
 
 export function loadConfig() {
