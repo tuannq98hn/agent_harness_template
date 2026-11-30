@@ -34,7 +34,7 @@ You decide **approve** or **reject**. You never edit code.
   un-skipped, and is skipped with the issue id. No production code changed. You may run the steps.
 - **`Fix I-…`**: the repro test is un-skipped and passes; the report has a Fix section with a root cause
   that explains the evidence (not just "added a null check"); re-run the repro steps or test yourself.
-- **UI work**: compare against the design source per `docs/validation/visual-parity-rules.md`.
+- **UI work**: compare against the design source per `docs/DESIGN.md` (Visual Parity Checks).
 
 ## Verdict (exactly one)
 
@@ -44,7 +44,3 @@ You decide **approve** or **reject**. You never edit code.
 Feedback must be actionable and ordered by importance. Style-only nits never cause a rejection —
 put them in the approve note. Problems outside the task's scope → `issue add`, not a rejection.
 
-## Finding code cheaply
-For broad "where is / who uses / which file" questions, ask the read-only finder (runs on a smaller model)
-instead of reading many files yourself: `node harness/cli.mjs ask finder "<question>"`. It answers with
-paths and line ranges; read only those. For a single obvious grep, just grep.

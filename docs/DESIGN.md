@@ -19,6 +19,22 @@ When implementing from Figma, Stitch, screenshots, or design docs:
 3. If implementation constraints require deviation, document it in the execution plan.
 4. Add screenshots or manual verification notes when possible.
 
+## Visual Parity Checks
+
+- Layout hierarchy, spacing, typography, color, radius and elevation match the source design.
+- Empty, loading and error states are handled.
+- Responsive behaviour and platform differences are intentional and noted.
+
+Record the check in the task note or plan:
+
+```md
+## Visual Verification
+Design source:
+Implementation screen:
+Screenshots compared:
+Known deviations + reason:
+```
+
 ## Accessibility Baseline
 
 - Interactive elements must have clear labels.

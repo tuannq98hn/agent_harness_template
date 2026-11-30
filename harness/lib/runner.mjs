@@ -26,6 +26,8 @@ const CONTRACT = `
 - Do not mark tasks done yourself. The loop marks done after the quality gate and review pass.
 - Need a quick answer or small change from another agent (any runtime)? See "node harness/cli.mjs agents",
   then: node harness/cli.mjs ask <agent> "<self-contained request>" [--readonly] [--background]
+- Broad "where is X / who calls Y" questions: node harness/cli.mjs ask finder "<question>" (cheap, read-only,
+  answers with paths + line ranges). For one quick grep, just grep.
 `;
 
 // Messages CLIs print when an account/plan limit is hit. Only checked when a run FAILS,
@@ -70,7 +72,7 @@ ${mine.length ? `Recommended for your role:\n${mine.map((s) => `- ${s.name} — 
 export function buildSystemPrompt(agentId, role) {
   const def = loadRole(role);
   return `You are agent "${agentId}" with role "${role}" in a multi-agent software project.\n` +
-    `Read AGENTS.md first, then follow your role rules below.\n\n${def.body.trim()}\n${skillsSection(def.meta)}${CONTRACT}`;
+    `Project rules are in AGENTS.md (your runtime loads it). Follow your role rules below.\n\n${def.body.trim()}\n${skillsSection(def.meta)}${CONTRACT}`;
 }
 
 function fill(arr, vars) {

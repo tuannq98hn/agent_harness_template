@@ -52,7 +52,9 @@ User Action -> View/Screen -> Controller/ViewModel/Bloc -> Use Case/Service -> R
 - Convert low-level errors into meaningful application errors.
 - Do not expose raw secrets, tokens, stack traces, or provider-specific errors to end users.
 - Log enough context for debugging without leaking sensitive data.
-- Prefer explicit error states over silent failure.
+- Prefer explicit error states over silent failure. Never lose user data silently.
+- Network calls have a timeout and an error path; retries are idempotent.
+- Data migrations have a tested upgrade path and a rollback or recovery note.
 
 ## Configuration Policy
 

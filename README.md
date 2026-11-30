@@ -88,7 +88,9 @@ scripts/test
 
 ## Adapting to a project
 
-1. Fill `ARCHITECTURE.md`, `docs/PRODUCT_SENSE.md`, `docs/SECURITY.md` for the real project.
+1. Fill `ARCHITECTURE.md`, `docs/PRODUCT_SENSE.md`, `docs/SECURITY.md` for the real project, and the one-line
+   description at the top of `AGENTS.md`. Keep `AGENTS.md` under 60 lines (the gate checks it); add a Gotchas
+   line each time an agent trips on something.
 2. Make `bash scripts/agent/run_quality_gate.sh` meaningful for your stack — the loop trusts it.
 3. Add stack-specific boundary checks to `scripts/ci/verify_architecture.sh`.
 4. Tune `harness.config.json`: which agents exist, which runtime/model each uses,
@@ -174,8 +176,8 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
 ## Recommended first agent prompt
 
 ```txt
-Read AGENTS.md, ARCHITECTURE.md, docs/validation/quality-gates.md and
-docs/agent-workflows/multi-agent-loop.md. Inspect the repository and propose the minimal
+Read ARCHITECTURE.md, docs/validation/quality-gates.md and docs/agent-workflows/multi-agent-loop.md.
+Inspect the repository and propose the minimal
 project-specific updates needed to adapt this harness. Create them as tasks on the board
 with the harness CLI. Do not implement application features yet.
 ```

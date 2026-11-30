@@ -116,7 +116,7 @@ ${(t.acceptance || []).map((a) => `- [ ] ${a}`).join('\n') || '- (none listed â€
 ${notes || '(none)'}
 ${t.last_feedback ? `\n## Feedback from the previous attempt â€” fix this first\n${t.last_feedback}\n` : ''}
 ## Loop for this turn
-1. Read what you need (AGENTS.md, plan, specs). Keep scope to this task.
+1. Read only what this task needs (linked plan, spec, the code involved). Keep scope to this task.
 2. Do the work in small steps; add a task note after each meaningful step.
 3. Verify yourself (tests/gate) before submitting.
 4. Finish with exactly one of: task submit ${t.id} --summary "..."  OR  task block ${t.id} --reason "..."`;
@@ -132,8 +132,8 @@ ${sub ? sub.text : '(no summary)'}
 Acceptance criteria:
 ${(t.acceptance || []).map((a) => `- ${a}`).join('\n') || '- (none listed)'}
 
-Inspect the change (e.g. git status, git diff) against the acceptance criteria, AGENTS.md,
-ARCHITECTURE.md and docs/agent-workflows/code-review-loop.md. Do not rewrite the code yourself.
+Inspect the change (e.g. git status, git diff) against the acceptance criteria and ARCHITECTURE.md,
+following the reviewing-code skill (.agents/skills/reviewing-code/SKILL.md). Do not rewrite the code yourself.
 Finish with exactly one of:
   node harness/cli.mjs task review ${t.id} --approve --note "<short reason>"
   node harness/cli.mjs task review ${t.id} --reject  --note "<concrete list of what to fix>"`;

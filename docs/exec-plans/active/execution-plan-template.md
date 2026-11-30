@@ -26,8 +26,7 @@ Describe what needs to be solved and why.
 
 ## Read First
 
-- `AGENTS.md`
-- `ARCHITECTURE.md`
+- `ARCHITECTURE.md` (only the boundaries this plan touches)
 - Relevant product spec:
 - Relevant design doc:
 - Relevant ADR:

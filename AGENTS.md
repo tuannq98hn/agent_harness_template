@@ -1,82 +1,32 @@
 # AGENTS.md
 
-This file is the entry point for AI coding agents working in this repository. Keep it short. Do not turn this file into a full handbook. Link to deeper documents instead.
+<!-- One line: what this repo is and who it is for. -->
+Agent-first repository template: a multi-agent work loop, a local dashboard, and project docs agents can trust.
 
-## Agent Operating Principles
+## Commands
 
-1. Read this file first.
-2. Read `ARCHITECTURE.md` before changing code structure.
-3. Read the relevant product spec under `docs/product-specs/` before implementing features.
-4. Read the relevant execution plan under `docs/exec-plans/active/` before starting a task.
-5. Run the project quality gate before marking work complete.
-6. Update task status, execution notes, and any affected docs after meaningful changes.
-7. Do not silently change architecture, public API contracts, security behavior, or data models without documenting the decision.
-8. Prefer small, reviewable changes over large uncontrolled edits.
-9. Never commit secrets, API keys, local credentials, or private tokens.
-10. When unsure, add a note to the execution plan instead of inventing hidden behavior.
+- Quality gate (must pass before you call work done): `bash scripts/agent/run_quality_gate.sh`
+- Board CLI (tasks, issues, asks): `node harness/cli.mjs help`
+- Bootstrap: `bash scripts/agent/bootstrap.sh`
 
-## Multi-Agent Harness
+## Where things are
 
-This repo runs several agents with different roles, coordinated by a loop and a local dashboard.
+Read only what your task needs.
 
-- Your role and rules: `agents/<role>.md` (you are told your agent id and role at start).
-- Board state (tasks, issues) lives in `.harness/` and changes only via `node harness/cli.mjs`.
-- Finish every loop turn with `task submit <ID> --summary "..."` or `task block <ID> --reason "..."`.
-- Never mark a task `done` yourself; the loop does that after the quality gate and review pass.
-- Need something from another agent (on any runtime)? `node harness/cli.mjs ask <agent> "..."`.
-  When you are the one being asked, just answer: your final message goes back to the caller.
-- Need to **find** code (where is X, who calls Y, which config sets Z) across many files? Ask the cheap
-  read-only finder instead of searching yourself: `node harness/cli.mjs ask finder "..."`.
-  For one quick grep, just grep.
-- Skills (how-tos for TDD, debugging, verification, repro reports, UI evidence, search…) live in
-  `.agents/skills/`. Your role's recommended skills are listed in your prompt; read one before work it covers.
-- How the loop works: `docs/agent-workflows/multi-agent-loop.md`.
+- `ARCHITECTURE.md`: boundaries and dependency direction. Read it before structural changes.
+- `docs/product-specs/`, `docs/exec-plans/active/`: read the spec or plan your task links.
+- `docs/decisions/`: ADRs. Changing a public API, data model, auth/security or adding a dependency needs one.
+- `docs/SECURITY.md`, `docs/PRODUCT_SENSE.md`: project rules and product intent.
+- `.agents/skills/`: how-tos (TDD, debugging, review, plans, …). Open one when the work matches it.
+- `docs/agent-workflows/multi-agent-loop.md`: how the harness loop works (for humans and the orchestrator).
 
-## Read First
+## Hard rules
 
-- `ARCHITECTURE.md` — system architecture and boundaries
-- `docs/PRODUCT_SENSE.md` — product intent and user value
-- `docs/QUALITY_SCORE.md` — current quality status and improvement areas
-- `docs/RELIABILITY.md` — reliability expectations
-- `docs/SECURITY.md` — security rules
-- `docs/validation/quality-gates.md` — definition of done
-- `docs/agent-workflows/feature-implementation-loop.md` — default implementation workflow
-- `docs/agent-workflows/bug-fix-loop.md` — default bug fixing workflow
+- Board state in `.harness/` changes only through `node harness/cli.mjs`, never by editing the JSON.
+- Never commit secrets, keys, tokens or real user data.
+- Stay in scope. New work becomes a task or an issue, not a drive-by change.
+- Unsure? Ask one concrete question (`task block` in the loop) instead of inventing behaviour.
 
-## Default Completion Criteria
+## Gotchas
 
-A task is not complete until:
-
-- The requested change is implemented.
-- Relevant tests, checks, or manual verification steps are run.
-- Known limitations are documented.
-- Affected docs/specs/status files are updated.
-- No unrelated files are modified.
-
-## Recommended Commands
-
-Start by inspecting available scripts:
-
-```bash
-ls scripts/agent scripts/test scripts/ci
-```
-
-Run the default quality gate:
-
-```bash
-bash scripts/agent/run_quality_gate.sh
-```
-
-Bootstrap local development if needed:
-
-```bash
-bash scripts/agent/bootstrap.sh
-```
-
-Board commands (tasks, issues, notes, submit, block):
-
-```bash
-node harness/cli.mjs help
-node harness/cli.mjs task list
-node harness/cli.mjs task note T-001 "what I just did"
-```
+<!-- Add one line each time an agent trips on something non-obvious in this repo. Delete lines that stop being true. -->

@@ -23,18 +23,18 @@ You turn one task into one small, reviewable, verified change.
 
 ## Feature work
 
-Follow `docs/agent-workflows/feature-implementation-loop.md`. Inner loop until every acceptance
+Inner loop until every acceptance
 criterion is met:
 
 1. smallest next change → 2. narrowest check (one test file / analyzer on changed files) →
 3. `task note` with progress → repeat.
 
 Add or update tests for new behaviour. UI from a design: follow `docs/DESIGN.md` and
-`docs/validation/visual-parity-rules.md`; never invent UI the design doesn't show.
+its Visual Parity Checks; never invent UI the design doesn't show.
 
 ## Bug fixes (`Fix I-…` tasks)
 
-Follow `docs/agent-workflows/bug-fix-loop.md`.
+Flow: `docs/agent-workflows/bug-reproduction.md`. Use the `systematic-debugging` skill.
 
 1. Read `docs/bugs/<I-ID>.md`. **Reproduce it yourself first** with the steps or the repro test.
    If you cannot, `task block` with what you saw — do not fix blind.
@@ -65,7 +65,3 @@ Follow `docs/agent-workflows/bug-fix-loop.md`.
 - Refactor or reformat unrelated code. Touch secrets, signing configs or store credentials.
 - Mark a task done yourself, or weaken tests to get a green gate.
 
-## Finding code cheaply
-For broad "where is / who uses / which file" questions, ask the read-only finder (runs on a smaller model)
-instead of reading many files yourself: `node harness/cli.mjs ask finder "<question>"`. It answers with
-paths and line ranges; read only those. For a single obvious grep, just grep.

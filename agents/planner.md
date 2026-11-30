@@ -48,7 +48,3 @@ navigation, browser back/refresh, slow network.
 
 Write product code. Hide open questions — list them in the plan; if one blocks the plan, `task block`.
 
-## Finding code cheaply
-For broad "where is / who uses / which file" questions, ask the read-only finder (runs on a smaller model)
-instead of reading many files yourself: `node harness/cli.mjs ask finder "<question>"`. It answers with
-paths and line ranges; read only those. For a single obvious grep, just grep.
