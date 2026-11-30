@@ -138,6 +138,7 @@ function summarize(input) {
  * @param {string} [o.caller]  agent that asked for this run ('ask' mode)
  * @param {number} [o.depth]   nesting depth of agent-to-agent calls
  * @param {string} [o.tools]   override the allowed tool list (e.g. read-only asks)
+ * @param {boolean} [o.readonly] read-only run: fills {sandbox} with "read-only" (Codex), else "workspace-write"
  * @param {number} [o.timeoutS] kill the run after this many seconds (default loop.turn_timeout_s)
  * @param {number} [o.idleS]    kill the run after this many seconds without any output (default loop.idle_timeout_s)
  * @returns {Promise<{ok, code, sessionId?, result, runId, limited, limit?}>}
@@ -166,6 +167,7 @@ export function runAgent(o) {
     // A model set on the agent only applies to the runtime it was chosen for.
     model: (o.model !== undefined && o.model !== null ? o.model : (!o.runtime || o.runtime === runtimeOf(cfg, inst) ? inst.model : '')) || rt.default_model || '',
     session: o.session || '',
+    sandbox: o.readonly ? 'read-only' : 'workspace-write',
     agent: inst.id,
     root: ROOT,
   };
@@ -324,7 +326,7 @@ export function checkRuntime(runtimeName, opts = {}) {
   const prompt = 'Health check from the agent harness. Reply with exactly: OK';
   const promptFile = path.join(P.runs, `check-${runtimeName}-${Date.now()}.prompt.md`);
   fs.writeFileSync(promptFile, prompt);
-  const vars = { prompt, system: 'Reply with exactly: OK', full_prompt: prompt, prompt_file: promptFile, tools: '', model: '', session: '', agent: 'health-check', root: ROOT };
+  const vars = { prompt, system: 'Reply with exactly: OK', full_prompt: prompt, prompt_file: promptFile, tools: '', model: '', session: '', sandbox: 'read-only', agent: 'health-check', root: ROOT };
   const raw = fill(rt.args, vars);
   const args = [];
   for (let i = 0; i < raw.length; i++) { if (raw[i].startsWith('--') && raw[i + 1] === '') { i++; continue; } args.push(raw[i]); }

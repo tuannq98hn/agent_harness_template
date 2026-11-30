@@ -173,7 +173,11 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
   `.env.local`, `.env.production`, `secrets/**`; allows the board CLI, the gate and read-only git without a prompt.
   Deny rules hold in the loop and in your own sessions. They do not cover shell commands (`cat .env`) or Codex,
   so the gate still checks board JSON and tracked secret files. Put personal overrides in `.claude/settings.local.json`.
-- **Codex**: runs `codex exec --json --full-auto`. Chat context is replayed from history.
+- **Codex rules** (`.codex/rules/harness.rules`, execpolicy): forbid `git push` and `cat .env*`, allow the board CLI
+  and the gate. Check a command with `codex execpolicy check --rules "$PWD/.codex/rules/harness.rules" git push`.
+  Codex loads project rules only for a trusted project; if yours ignores them, copy the file to `~/.codex/rules/`.
+- **Codex**: runs `codex exec --json --sandbox workspace-write` (`--sandbox read-only` for `ask --readonly`).
+  Codex 0.16x removed `--full-auto`; older templates must update `runtimes.codex.args`. Chat context is replayed from history.
   Check the flags against your installed Codex version.
 - **Asks from Codex to Claude**: Codex's sandbox may block network access for commands it runs.
   If `ask` from a Codex agent fails with a connection error, allow network access in Codex's

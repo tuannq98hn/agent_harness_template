@@ -1,0 +1,8 @@
+# Codex execpolicy for agents in this repo (the Claude Code equivalent is .claude/settings.json).
+# Unattended agents leave branches for a human to merge, and never print secrets.
+prefix_rule(pattern=["git", "push"], decision="forbidden")
+prefix_rule(pattern=["cat", ".env"], decision="forbidden")
+prefix_rule(pattern=["cat", ".env.local"], decision="forbidden")
+prefix_rule(pattern=["cat", ".env.production"], decision="forbidden")
+prefix_rule(pattern=["node", "harness/cli.mjs"], decision="allow")
+prefix_rule(pattern=["bash", "scripts/agent/run_quality_gate.sh"], decision="allow")

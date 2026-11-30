@@ -93,6 +93,7 @@ export async function runAsk({ id, target, request, readonly = false, taskId = n
     agentId: target, mode: 'ask', caller, depth, taskId,
     prompt: buildPrompt(caller, request, { readonly, taskId }),
     tools: readonly ? (cfg.ask?.readonly_tools || 'Read,Glob,Grep') : undefined,
+    readonly,
   });
   clearTimeout(timer);
 
