@@ -88,6 +88,8 @@
         "--verbose",
         "--permission-mode",
         "acceptEdits",
+        "--disallowedTools",
+        "Bash(git push:*)",
         "--allowedTools",
         "{tools}"
       ],

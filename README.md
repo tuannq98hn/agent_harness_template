@@ -177,6 +177,8 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
   covers what they can't see inside shell commands: reading secret files and writing `.harness/*.json`.
   It is a guardrail against accidents, not a sandbox, and it does not cover Codex (see Codex rules below),
   so the gate still checks board JSON and tracked secret files. Put personal overrides in `.claude/settings.local.json`.
+- **No push from the loop**: agents the harness runs get `--disallowedTools "Bash(git push:*)"` (Claude) and a
+  forbid rule (Codex) so branches wait for you; your own interactive sessions can still push.
 - **Codex rules** (`.codex/rules/harness.rules`, execpolicy): forbid `git push` and `cat .env*`, allow the board CLI
   and the gate. Check a command with `codex execpolicy check --rules "$PWD/.codex/rules/harness.rules" git push`.
   Codex loads project rules only for a trusted project; if yours ignores them, copy the file to `~/.codex/rules/`.
