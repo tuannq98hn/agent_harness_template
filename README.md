@@ -81,6 +81,7 @@ harness.config.json          agent instances, runtimes (claude/codex/mock), loop
 harness/cli.mjs              board CLI — the only way to change tasks/issues
 harness/test/                harness self-tests (node --test, run by the gate)
 harness/hooks/               Claude Code hooks (Bash guard for secrets and board files)
+.github/workflows/           CI: runs the quality gate on push and PRs (Node 18 and 22)
 harness/loop.mjs             dispatch → gate → review → done/retry/pending
 harness/server.mjs           local dashboard server (127.0.0.1 only)
 harness/dashboard/index.html dashboard UI (served by server.mjs, not opened as a file)
