@@ -21,6 +21,7 @@ import {
   getAgents, setAgent, writeJson, readJson, mutate, logActivity, unavailableRuntimes, runtimeOf, pidAlive, now,
   readDoc, bugReportPath, syncSkills, syncAgents, worktreesOn, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
 } from './lib/store.mjs';
+import { snapshot, changedSince } from './lib/changes.mjs';
 import { runAgent, stopAll, killTree, checkRuntime, maybeProbeLimits, restoreHomeRuntimes, fallbackRuntime } from './lib/runner.mjs';
 
 ensureState();
@@ -122,7 +123,18 @@ ${t.last_feedback ? `\n## Feedback from the previous attempt — fix this first\
 4. Finish with exactly one of: task submit ${t.id} --summary "..."  OR  task block ${t.id} --reason "..."`;
 }
 
-function reviewPrompt(t) {
+function changesBlock(files) {
+  if (files === null) {
+    return 'Inspect the change with git status / git diff. Ignore .harness/ and harness.config.json: the harness writes them.';
+  }
+  if (!files.length) return 'The harness saw NO file changes from this task. Check whether the acceptance criteria really need none.';
+  return `Files this task changed (measured by the harness, before vs after the agent ran):
+${files.map((f) => `- ${f}`).join('\n')}
+Review exactly these: git diff -- ${files.map((f) => `'${f}'`).join(' ')}  (untracked files: read them).
+Other dirty files in the tree belong to the human, other tasks or the harness. They are NOT a reason to reject.`;
+}
+
+function reviewPrompt(t, files = null) {
   const sub = [...(t.notes || [])].reverse().find((n) => n.text.startsWith('SUBMITTED:'));
   return `# Review task ${t.id} — ${t.title}
 
@@ -132,8 +144,10 @@ ${sub ? sub.text : '(no summary)'}
 Acceptance criteria:
 ${(t.acceptance || []).map((a) => `- ${a}`).join('\n') || '- (none listed)'}
 
-Inspect the change (e.g. git status, git diff) against the acceptance criteria and ARCHITECTURE.md,
-following the reviewing-code skill (.agents/skills/reviewing-code/SKILL.md). Do not rewrite the code yourself.
+${changesBlock(files)}
+
+Check it against the acceptance criteria and ARCHITECTURE.md, following the reviewing-code skill
+(.agents/skills/reviewing-code/SKILL.md). Do not rewrite the code yourself.
 Finish with exactly one of:
   node harness/cli.mjs task review ${t.id} --approve --note "<short reason>"
   node harness/cli.mjs task review ${t.id} --reject  --note "<concrete list of what to fix>"`;
@@ -222,6 +236,12 @@ async function work(t, agent) {
   const claimed = claim(t.id, agent.id);
   if (!claimed) return 'skipped';
   const cwd = prepareWorkspace(claimed);
+  // Baseline from the task's first run, kept across retries so the reviewer sees all of the task's work.
+  if (claimed.baseline === undefined) {
+    const snap = snapshot(cwd);
+    claimed.baseline = snap && Object.fromEntries(snap);
+    updateTask(t.id, { baseline: claimed.baseline });
+  }
   const res = await runAgent({ agentId: agent.id, taskId: t.id, prompt: taskPrompt(claimed), mode: 'task', cwd });
   let cur = task(t.id);
 
@@ -230,6 +250,9 @@ async function work(t, agent) {
   if (cur.status === 'pending') { log(`${t.id} blocked by ${agent.id}: ${cur.pending_reason}`); return 'pending'; }
   if (cur.status !== 'in-progress') { log(`${t.id} changed to ${cur.status} by someone else; leaving it.`); return cur.status; }
   if (!cur.submitted) return failAttempt(cur, `Agent ${agent.id} ended (exit ${res.code}) without "task submit" or "task block". Last output: ${(res.result || '').slice(-800)}`);
+  // Measured before the gate runs, so build/coverage output from the gate is not counted.
+  const changed = changedSince(claimed.baseline && new Map(Object.entries(claimed.baseline)), snapshot(cwd));
+  if (changed) updateTask(t.id, {}, 'loop', `Files changed: ${changed.join(', ') || '(none)'}`);
 
   if (meta.gate !== 'false' && claimed.kind !== 'repro') {
     log(`${t.id}: running quality gate`);
@@ -253,7 +276,7 @@ async function work(t, agent) {
       }
       const entry = running.get(t.id);
       if (entry) entry.agents.push(reviewer.id);
-      const r = await runAgent({ agentId: reviewer.id, taskId: t.id, prompt: reviewPrompt(cur), mode: 'task', cwd });
+      const r = await runAgent({ agentId: reviewer.id, taskId: t.id, prompt: reviewPrompt(cur, changed), mode: 'task', cwd });
       cur = task(t.id);
       if (cur.stop_requested || (SINGLE && stopping)) return stoppedByHuman(cur);
       if (r.limited || r.setup) {
@@ -273,7 +296,7 @@ async function work(t, agent) {
 
 function markDone(t) {
   const branch = worktreesOn(L()) ? ` Branch agent/${t.id} is ready to merge.` : '';
-  updateTask(t.id, { status: 'done', loop_owned: false, owner_pid: null, last_feedback: null, pending_reason: null }, 'loop', `Verified and done.${branch}`);
+  updateTask(t.id, { status: 'done', loop_owned: false, owner_pid: null, last_feedback: null, pending_reason: null, baseline: undefined }, 'loop', `Verified and done.${branch}`);
   if (t.issue_ref) {
     try {
       if (t.kind === 'repro') updateIssue(t.issue_ref, {}, 'loop', `Reproduction done in ${t.id}; the fix task can start.`);

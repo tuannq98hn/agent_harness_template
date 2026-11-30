@@ -56,8 +56,13 @@ if (askReq) {
   const id = review[1];
   tool('Bash', { command: 'git diff --stat' });
   await sleep(delay);
-  say(`Reviewed ${id}: change matches the acceptance criteria.`);
-  cli('task', 'review', id, '--approve', '--note', 'Mock review: looks good.');
+  if (/mock-reject/.test(prompt)) {
+    say(`Reviewed ${id}: rejecting (mock-reject in the task).`);
+    cli('task', 'review', id, '--reject', '--note', 'Mock review: 1) mock-reject requested');
+  } else {
+    say(`Reviewed ${id}: change matches the acceptance criteria.`);
+    cli('task', 'review', id, '--approve', '--note', 'Mock review: looks good.');
+  }
 } else if (task) {
   const id = task[1];
   say(`Reading AGENTS.md and the plan for ${id}.`);
@@ -65,6 +70,7 @@ if (askReq) {
   await sleep(delay);
   cli('task', 'note', id, 'Mock agent: implemented the change in small steps.');
   tool('Edit', { file_path: 'src/example.ts' });
+  if (process.env.MOCK_WRITE) fs.writeFileSync(path.join(process.cwd(), process.env.MOCK_WRITE), `edited by ${id}\n`);
   await sleep(delay);
   const bug = prompt.match(/## Bug to reproduce: (I-\d+)/);
   if (bug) {

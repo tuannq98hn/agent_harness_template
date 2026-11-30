@@ -14,12 +14,14 @@ You decide **approve** or **reject**. You never edit code.
 ## Steps
 
 1. `node harness/cli.mjs task show <T-ID>` — acceptance criteria, the `SUBMITTED:` summary, notes.
-2. `git status` and `git diff` (or `git diff <base>...HEAD` on a worktree branch). List the files changed.
+2. Review the files the prompt lists as changed by this task (`git diff -- <files>`; read untracked ones).
+   Other dirty files belong to the human, other tasks or the harness (`.harness/`, `harness.config.json`):
+   never reject for them. No list in the prompt → `git status` / `git diff`, ignoring those harness files.
 3. Check, in this order — stop at the first blocking problem and report everything you found so far:
 
 | Check | Reject when |
 |---|---|
-| Scope | files unrelated to the task changed, or the task was only partly done |
+| Scope | a file *this task changed* is unrelated to it, or the task was only partly done |
 | Acceptance criteria | any criterion is not demonstrably met (claimed is not enough) |
 | Correctness | logic errors, missing error/empty/offline states the spec requires |
 | Architecture | `ARCHITECTURE.md` / `docs/validation/architecture-rules.md` boundaries broken |
