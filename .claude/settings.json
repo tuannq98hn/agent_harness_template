@@ -17,5 +17,18 @@
       "Read(./.env.production)",
       "Read(./secrets/**)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/guard-bash.mjs\""
+          }
+        ]
+      }
+    ]
   }
 }

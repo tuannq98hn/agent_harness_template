@@ -80,6 +80,7 @@ agents/<role>.md             role rules, mirrored to .claude/agents/ as Claude C
 harness.config.json          agent instances, runtimes (claude/codex/mock), loop limits
 harness/cli.mjs              board CLI — the only way to change tasks/issues
 harness/test/                harness self-tests (node --test, run by the gate)
+harness/hooks/               Claude Code hooks (Bash guard for secrets and board files)
 harness/loop.mjs             dispatch → gate → review → done/retry/pending
 harness/server.mjs           local dashboard server (127.0.0.1 only)
 harness/dashboard/index.html dashboard UI (served by server.mjs, not opened as a file)
@@ -172,7 +173,9 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
   acceptEdits` and the role's `--allowedTools`. Chat keeps context via `--resume`.
 - **Permissions** (`.claude/settings.json`, Claude Code only): denies `Edit` on `.harness/**` and `Read` on `.env`,
   `.env.local`, `.env.production`, `secrets/**`; allows the board CLI, the gate and read-only git without a prompt.
-  Deny rules hold in the loop and in your own sessions. They do not cover shell commands (`cat .env`) or Codex,
+  Deny rules hold in the loop and in your own sessions. A `PreToolUse` hook (`harness/hooks/guard-bash.mjs`)
+  covers what they can't see inside shell commands: reading secret files and writing `.harness/*.json`.
+  It is a guardrail against accidents, not a sandbox, and it does not cover Codex (see Codex rules below),
   so the gate still checks board JSON and tracked secret files. Put personal overrides in `.claude/settings.local.json`.
 - **Codex rules** (`.codex/rules/harness.rules`, execpolicy): forbid `git push` and `cat .env*`, allow the board CLI
   and the gate. Check a command with `codex execpolicy check --rules "$PWD/.codex/rules/harness.rules" git push`.
