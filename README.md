@@ -18,7 +18,7 @@ Reusable repository harness for AI-agent-assisted development, with:
   environment, evidence, skipped failing test), then fixed by an implementer who starts from that report.
 - **Time control** — stop the loop after N minutes, run it on a daily schedule (e.g. 22:00–06:00
   on weekdays), and stop silent or overlong agent turns.
-- **Skills** — 11 portable how-tos (TDD, systematic debugging, verification before completion,
+- **Skills** — 12 portable, stack-neutral how-tos (TDD, systematic debugging, verification before completion,
   writing plans, code review, repro reports, UI evidence, code search, …) in `.agents/skills/`,
   mirrored to `.claude/skills/`, recommended per role.
 - **Model per agent** — pick Opus / Sonnet / Haiku (or any model id) for each agent, a whole role,
@@ -117,7 +117,8 @@ files work in both runtimes:
 | `reviewing-code` | reviewer | ordered checks, actionable feedback |
 | `receiving-review-feedback` | implementer | verify feedback, fix or push back with evidence |
 | `bug-repro-report` | tester | `docs/bugs/<ISSUE>.md` anyone can follow |
-| `ui-evidence` | tester, implementer | screenshots/logs from Android, iOS, Flutter, web |
+| `ui-evidence` | tester, implementer | screenshots/logs from web, iOS, Flutter |
+| `android-evidence` | (add to roles on Android projects) | adb install/run, screenshots, logcat, process death |
 | `codebase-search` | finder, everyone | find code cheaply, answer with paths + lines |
 | `writing-skills` | orchestrator, docs-gardener | turn a repeated procedure into a new skill |
 

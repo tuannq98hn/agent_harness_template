@@ -41,4 +41,13 @@ node_modules/
 .harness/limits.json
 .harness/asks/
 .harness/MOCK_LIMIT_*
+.harness/runtime-health.json
+.harness/dashboard.log
+# Copies the harness makes from .agents/skills and agents/ (edit the originals)
+.claude/skills/
+.claude/agents/
+.claude/settings.local.json
+
+# OS junk
+.DS_Store
 # docs/chat-logs/ holds chats you saved on purpose; commit them or add the folder here.
