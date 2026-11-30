@@ -47,8 +47,8 @@ pending ──human answers + moves to todo──▶ todo (attempts reset, block
 then gets its own git worktree and branch `agent/<TASK>` under `.harness/worktrees/`, with the
 `.claude/` skill and role mirrors copied in. Branches are left for you to merge.
 `use_worktrees: true` forces worktrees even with one agent; `false` forces one shared tree
-(then give parallel agents tasks that touch different modules). Saving Settings in the dashboard
-writes an explicit true/false.
+(then give parallel agents tasks that touch different modules). Dashboard: Settings → **Git worktree and
+branch per task** (Auto / Always / Never).
 
 ## Time and schedule (Settings → Time / Schedule)
 

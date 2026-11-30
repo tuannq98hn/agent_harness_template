@@ -796,10 +796,13 @@ function openSettings() {
         <label class="f">Attempts per task<input type="number" min="1" max="10" id="latt" value="${L.max_attempts ?? 3}"></label>
         <label class="f">Max dispatches per run<input type="number" min="1" max="50" id="lit" value="${L.max_iterations ?? 30}"></label>
       </div>
+      <label class="f" style="margin-top:8px">Git worktree and branch per task<select id="lwt">
+        ${[['auto', 'Auto: on when more than 1 agent runs in parallel'], ['on', 'Always'], ['off', 'Never (one shared working tree)']]
+          .map(([v, t]) => `<option value="${v}" ${(L.use_worktrees === true ? 'on' : L.use_worktrees === false ? 'off' : 'auto') === v ? 'selected' : ''}>${t}</option>`).join('')}
+      </select></label>
       <label class="f" style="margin-top:8px">Quality gate command<input id="lgate" value="${esc(L.gate_command ?? '')}"></label>
       <div style="display:grid;gap:6px;margin-top:10px">
         <label class="check"><input type="checkbox" id="lrev" ${L.review !== false ? 'checked' : ''}> Reviewer agent checks every submitted task</label>
-        <label class="check"><input type="checkbox" id="lwt" ${(L.use_worktrees ?? (Number(L.max_parallel) > 1)) ? 'checked' : ''}> Separate git worktree and branch per task (safer with parallel agents)</label>
       </div>
     </section>
     <section><h4>When a runtime hits its usage limit</h4>
@@ -842,7 +845,7 @@ function openSettings() {
   $('#sclose').onclick = () => $('#settingsdlg').close();
   $('#ssave').onclick = async () => {
     await api('PATCH', '/api/settings', {
-      loop: { max_parallel: $('#lpar').value, max_attempts: $('#latt').value, max_iterations: $('#lit').value, gate_command: $('#lgate').value, review: $('#lrev').checked, use_worktrees: $('#lwt').checked,
+      loop: { max_parallel: $('#lpar').value, max_attempts: $('#latt').value, max_iterations: $('#lit').value, gate_command: $('#lgate').value, review: $('#lrev').checked, use_worktrees: $('#lwt').value,
         max_run_minutes: $('#tmax').value, idle_timeout_s: Number($('#tidle').value) * 60, turn_timeout_s: Number($('#tturn').value) * 60 },
       limits: { on_limit: (document.querySelector('input[name=onlimit]:checked') || {}).value || 'wait', fallback: $('#lpfb').value, switch_back: $('#lpback').checked, probe_minutes: $('#lpprobe').value },
       schedule: { enabled: $('#scen').checked, start: $('#scstart').value, stop: $('#scstop').value, days: [...document.querySelectorAll('.scday:checked')].map((x) => Number(x.value)) },

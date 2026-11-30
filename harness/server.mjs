@@ -227,7 +227,11 @@ function settingsPatch(p) {
     if (p.loop) {
       c.loop = c.loop || {};
       for (const k of ['max_parallel', 'max_iterations', 'max_attempts']) if (p.loop[k] !== undefined) c.loop[k] = Math.max(1, Math.min(50, Number(p.loop[k]) || 1));
-      for (const k of ['review', 'use_worktrees']) if (p.loop[k] !== undefined) c.loop[k] = !!p.loop[k];
+      if (p.loop.review !== undefined) c.loop.review = !!p.loop.review;
+      // 'auto' (or unset) = worktrees only when max_parallel > 1; 'on'/'off' (or booleans) force it.
+      const wt = p.loop.use_worktrees;
+      if (wt === 'auto') delete c.loop.use_worktrees;
+      else if (wt !== undefined) c.loop.use_worktrees = wt === true || wt === 'on';
       if (p.loop.gate_command !== undefined) c.loop.gate_command = String(p.loop.gate_command);
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
       if (p.loop.max_run_minutes !== undefined) c.loop.max_run_minutes = clamp(p.loop.max_run_minutes, 0, 24 * 60);
