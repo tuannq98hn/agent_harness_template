@@ -19,7 +19,7 @@ import path from 'node:path';
 import {
   ROOT, P, ensureState, loadConfig, loadRole, getTasks, updateTask, addIssue, updateIssue, getIssues,
   getAgents, setAgent, writeJson, readJson, mutate, logActivity, unavailableRuntimes, runtimeOf, pidAlive, now,
-  readDoc, bugReportPath, syncSkills, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
+  readDoc, bugReportPath, syncSkills, syncAgents, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
 } from './lib/store.mjs';
 import { runAgent, stopAll, killTree, checkRuntime, maybeProbeLimits, restoreHomeRuntimes, fallbackRuntime } from './lib/runner.mjs';
 
@@ -39,7 +39,7 @@ const cfg = () => loadConfig();
 const L = () => ({
   max_parallel: 1, max_iterations: 50, max_attempts: 3, poll_ms: 3000,
   review: true, gate_command: 'bash scripts/agent/run_quality_gate.sh', gate_timeout_s: 1800,
-  use_worktrees: false, ...(cfg().loop || {}),
+  ...(cfg().loop || {}),
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jobFile = argTask0 ? path.join(P.jobs, `${argTask0}.json`) : null;
@@ -154,8 +154,11 @@ function runGate(cwd) {
   });
 }
 
+// use_worktrees: true / false, or unset = automatic (on when agents run in parallel).
+const worktreesOn = (loop) => loop.use_worktrees ?? (Number(loop.max_parallel) > 1);
+
 function prepareWorkspace(t) {
-  if (!L().use_worktrees) return ROOT;
+  if (!worktreesOn(L())) return ROOT;
   try { execSync('git rev-parse --is-inside-work-tree', { cwd: ROOT, stdio: 'ignore' }); } catch { return ROOT; }
   const dir = path.join(P.runs, '..', 'worktrees', t.id);
   const branch = `agent/${t.id}`;
@@ -163,6 +166,8 @@ function prepareWorkspace(t) {
     try { execSync(`git worktree add "${dir}" -b ${branch}`, { cwd: ROOT, stdio: 'ignore' }); }
     catch { execSync(`git worktree add "${dir}" ${branch}`, { cwd: ROOT, stdio: 'ignore' }); }
   }
+  // .claude/skills and .claude/agents are git-ignored mirrors, so a fresh worktree has none.
+  try { syncSkills(path.join(dir, '.claude', 'skills')); syncAgents(path.join(dir, '.claude', 'agents')); } catch {}
   return dir;
 }
 
@@ -270,7 +275,7 @@ async function work(t, agent) {
 }
 
 function markDone(t) {
-  const branch = L().use_worktrees ? ` Branch agent/${t.id} is ready to merge.` : '';
+  const branch = worktreesOn(L()) ? ` Branch agent/${t.id} is ready to merge.` : '';
   updateTask(t.id, { status: 'done', loop_owned: false, owner_pid: null, last_feedback: null, pending_reason: null }, 'loop', `Verified and done.${branch}`);
   if (t.issue_ref) {
     try {
@@ -471,7 +476,7 @@ async function runBoard() {
 
 async function main() {
   recoverStale();
-  try { syncSkills(); } catch {}
+  try { syncSkills(); syncAgents(); } catch {}
   if (!SINGLE && fs.existsSync(P.stop)) fs.rmSync(P.stop);
   setLoop({ status: 'running', started_at: now(), reason: null, finished_at: null });
   log(SINGLE ? 'started' : `started (parallel=${L().max_parallel}, max_iterations=${L().max_iterations})`);

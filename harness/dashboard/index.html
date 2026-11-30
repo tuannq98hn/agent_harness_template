@@ -799,7 +799,7 @@ function openSettings() {
       <label class="f" style="margin-top:8px">Quality gate command<input id="lgate" value="${esc(L.gate_command ?? '')}"></label>
       <div style="display:grid;gap:6px;margin-top:10px">
         <label class="check"><input type="checkbox" id="lrev" ${L.review !== false ? 'checked' : ''}> Reviewer agent checks every submitted task</label>
-        <label class="check"><input type="checkbox" id="lwt" ${L.use_worktrees ? 'checked' : ''}> Separate git worktree and branch per task (safer with parallel agents)</label>
+        <label class="check"><input type="checkbox" id="lwt" ${(L.use_worktrees ?? (Number(L.max_parallel) > 1)) ? 'checked' : ''}> Separate git worktree and branch per task (safer with parallel agents)</label>
       </div>
     </section>
     <section><h4>When a runtime hits its usage limit</h4>

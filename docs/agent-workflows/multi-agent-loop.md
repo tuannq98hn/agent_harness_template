@@ -43,10 +43,12 @@ pending ──human answers + moves to todo──▶ todo (attempts reset, block
 
 ## Parallel work
 
-`loop.max_parallel > 1` runs several agents at once. They share one working tree unless
-`loop.use_worktrees: true`, which gives each task its own git worktree and branch
-`agent/<TASK>` under `.harness/worktrees/`. Branches are left for you to merge.
-With shared tree + parallel, give agents tasks that touch different modules.
+`loop.max_parallel > 1` runs several agents at once. By default (`use_worktrees` unset) each task
+then gets its own git worktree and branch `agent/<TASK>` under `.harness/worktrees/`, with the
+`.claude/` skill and role mirrors copied in. Branches are left for you to merge.
+`use_worktrees: true` forces worktrees even with one agent; `false` forces one shared tree
+(then give parallel agents tasks that touch different modules). Saving Settings in the dashboard
+writes an explicit true/false.
 
 ## Time and schedule (Settings → Time / Schedule)
 

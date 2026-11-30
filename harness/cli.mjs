@@ -3,7 +3,7 @@
 // Usage: node harness/cli.mjs help
 import {
   ensureState, addTask, updateTask, getTasks, addIssue, updateIssue, getIssues,
-  getAgents, readActivity, listRoles, retryTask, createBugTasks, registerRepro, listSkills, syncSkills, loadRole, roleSkills, loadConfig, getLimits, runtimeOf, pidAlive, STATUSES, P,
+  getAgents, readActivity, listRoles, retryTask, createBugTasks, registerRepro, listSkills, syncSkills, syncAgents, loadRole, roleSkills, loadConfig, getLimits, runtimeOf, pidAlive, STATUSES, P,
 } from './lib/store.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,12 +45,12 @@ Ask another agent directly (works across runtimes: Claude Code <-> Codex)
 
 Skills (.agents/skills/<name>/SKILL.md, mirrored to .claude/skills)
   skills list [--role R]            all skills, or the ones recommended for a role
-  skills sync                       copy .agents/skills -> .claude/skills (Claude Code)
+  skills sync                       copy .agents/skills -> .claude/skills and agents/ -> .claude/agents (Claude Code)
 
 Other
   roles             list agent role definitions (agents/*.md)
   activity [N]      last N activity entries
-  init              create .harness/ state files
+  init              create .harness/ state files and the .claude/ mirrors
 
 Statuses: ${STATUSES.join(', ')}
 Actor is taken from $HARNESS_AGENT (set automatically for agents) or "human".`;
@@ -83,7 +83,7 @@ function main() {
   const { pos, flags } = parse(rest);
 
   if (!group || group === 'help' || group === '--help') return out(HELP);
-  if (group === 'init') return out(`State ready in ${P.tasks.replace(/tasks\.json$/, '')}`);
+  if (group === 'init') { syncSkills(); syncAgents(); return out(`State ready in ${P.tasks.replace(/tasks\.json$/, '')}; skills and roles mirrored to .claude/`); }
   if (group === 'agents') {
     const cfg = loadConfig();
     const st = getAgents();
@@ -97,7 +97,7 @@ function main() {
   }
   if (group === 'roles') return out(listRoles().join('\n'));
   if (group === 'skills') {
-    if (cmd === 'sync') { const r = syncSkills(); return out(`synced ${r.synced} skill(s) to .claude/skills${r.removed ? `, removed ${r.removed} stale` : ''}`); }
+    if (cmd === 'sync') { const r = syncSkills(); const a = syncAgents(); return out(`synced ${r.synced} skill(s) to .claude/skills, ${a.synced} role(s) to .claude/agents${r.removed + a.removed ? `, removed ${r.removed + a.removed} stale` : ''}`); }
     let list = listSkills();
     const { flags: f } = parse(process.argv.slice(4));
     const roleName = typeof flags.role === 'string' ? flags.role : f.role;

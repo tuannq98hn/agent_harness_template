@@ -74,9 +74,12 @@ touch .harness/STOP              # ask a running loop to stop
 ```txt
 AGENTS.md / CLAUDE.md        entry point for every agent (CLAUDE.md imports AGENTS.md)
 ARCHITECTURE.md, docs/       project knowledge: specs, plans, ADRs, validation rules
-agents/<role>.md             role rules (frontmatter compatible with Claude Code subagents)
+agents/<role>.md             role rules, mirrored to .claude/agents/ as Claude Code subagents
+.agents/skills/              skills (mirrored to .claude/skills/)
+.claude/settings.json        Claude Code permissions (deny edits to .harness/, reads of secrets)
 harness.config.json          agent instances, runtimes (claude/codex/mock), loop limits
 harness/cli.mjs              board CLI — the only way to change tasks/issues
+harness/test/                harness self-tests (node --test, run by the gate)
 harness/loop.mjs             dispatch → gate → review → done/retry/pending
 harness/server.mjs           local dashboard server (127.0.0.1 only)
 harness/dashboard/index.html dashboard UI (served by server.mjs, not opened as a file)
@@ -94,7 +97,7 @@ scripts/test
 2. Make `bash scripts/agent/run_quality_gate.sh` meaningful for your stack — the loop trusts it.
 3. Add stack-specific boundary checks to `scripts/ci/verify_architecture.sh`.
 4. Tune `harness.config.json`: which agents exist, which runtime/model each uses,
-   `max_parallel`, `max_attempts`, `use_worktrees`.
+   `max_parallel`, `max_attempts` (`use_worktrees` turns on by itself when `max_parallel > 1`).
 5. Narrow each role's `tools:` in `agents/*.md` if you want stricter permissions.
 
 ## Skills

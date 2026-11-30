@@ -44,7 +44,6 @@
     "review": true,
     "gate_command": "bash scripts/agent/run_quality_gate.sh",
     "gate_timeout_s": 1800,
-    "use_worktrees": false,
     "idle_timeout_s": 300,
     "turn_timeout_s": 3600,
     "max_run_minutes": 0

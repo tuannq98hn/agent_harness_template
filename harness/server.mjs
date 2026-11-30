@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT, P, ensureState, loadConfig, mutateConfig, readJson, writeJson, getTasks, getIssues, getAgents, addTask, updateTask,
   addIssue, updateIssue, retryTask, readActivity, listRoles, loadRole, logActivity, mutate, now, pidAlive, runtimeOf,
-  getLimits, clearLimit, getHealth, setHealth, setAgent, setAgentsRuntime, limitPolicy, boardBlockers, createBugTasks, readDoc, bugReportPath, listSkills, syncSkills, roleSkills, chatIndex, mutateChatIndex, newChat, currentChat, chatMessages, appendChat,
+  getLimits, clearLimit, getHealth, setHealth, setAgent, setAgentsRuntime, limitPolicy, boardBlockers, createBugTasks, readDoc, bugReportPath, listSkills, syncSkills, syncAgents, roleSkills, chatIndex, mutateChatIndex, newChat, currentChat, chatMessages, appendChat,
 } from './lib/store.mjs';
 import { runAgent, stopAgent, killTree, checkRuntime, isChecking, maybeProbeLimits, restoreHomeRuntimes } from './lib/runner.mjs';
 
@@ -19,7 +19,7 @@ ensureState();
 const logErr = (where, e) => { try { fs.appendFileSync(P.serverLog, `${now()} [${where}] ${e?.stack || e}\n`); } catch {} console.error(`[dashboard] ${where}: ${e?.message || e}`); };
 process.on('uncaughtException', (e) => logErr('uncaught', e));
 process.on('unhandledRejection', (e) => logErr('rejection', e));
-try { syncSkills(); } catch (e) { logErr('skills', e); }
+try { syncSkills(); syncAgents(); } catch (e) { logErr('skills', e); }
 const PORT = Number(process.env.HARNESS_PORT || loadConfig().dashboard?.port || 4317);
 const HOST = '127.0.0.1';
 

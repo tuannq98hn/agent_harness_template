@@ -10,6 +10,11 @@ cd "$ROOT_DIR"
 log() { printf '\n[tests] %s\n' "$*"; }
 warn() { printf '\n[tests][warn] %s\n' "$*" >&2; }
 
+if [[ -d harness/test ]] && command -v node >/dev/null 2>&1; then
+  log "Harness self-tests"
+  node --test harness/test/*.test.mjs
+fi
+
 if [[ -f pubspec.yaml ]]; then
   log "Flutter/Dart tests"
   if [[ ! -d test ]]; then warn "no test/ directory"

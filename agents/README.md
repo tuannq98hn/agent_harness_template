@@ -4,12 +4,10 @@ Each file here defines one **role**. `harness.config.json` creates **agent insta
 from roles (e.g. `dev-1` and `dev-2` are both `implementer`).
 
 The frontmatter is compatible with Claude Code subagents (`name`, `description`,
-`tools`, `model`), so you can also copy these files to `.claude/agents/` if you want
-to call them as subagents inside one interactive Claude Code session:
-
-```bash
-mkdir -p .claude/agents && cp agents/*.md .claude/agents/ && rm .claude/agents/README.md
-```
+`tools`, `model`). The harness mirrors every role into `.claude/agents/` (on `init`,
+dashboard/loop start, and `node harness/cli.mjs skills sync`), so in a normal Claude Code
+session you can delegate to `reviewer`, `finder` (explorer), etc. Edit the files here, not
+the copies; a file you create yourself in `.claude/agents/` is never overwritten.
 
 Harness-only fields:
 

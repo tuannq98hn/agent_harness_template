@@ -28,6 +28,7 @@ export const P = {
   agentDefs: path.join(ROOT, 'agents'),
   skills: path.join(ROOT, '.agents', 'skills'),          // canonical (Codex reads this natively)
   claudeSkills: path.join(ROOT, '.claude', 'skills'),    // mirror for Claude Code
+  claudeAgents: path.join(ROOT, '.claude', 'agents'),    // roles mirrored as Claude Code subagents
 };
 
 export const STATUSES = ['todo', 'in-progress', 'done', 'pending'];
@@ -459,24 +460,55 @@ export const roleSkills = (meta) => String(meta?.skills || '').split(',').map((x
 // Only folders this function created (marked with .harness-synced) are updated or removed;
 // skills you put in .claude/skills yourself are never touched.
 const MARK = '.harness-synced';
-export function syncSkills() {
+export function syncSkills(dstDir = P.claudeSkills) {
   const skills = listSkills();
   if (!skills.length) return { synced: 0, removed: 0 };
-  fs.mkdirSync(P.claudeSkills, { recursive: true });
+  fs.mkdirSync(dstDir, { recursive: true });
   let synced = 0;
   let removed = 0;
   const names = new Set(skills.map((s) => s.dir));
   for (const s of skills) {
-    const dst = path.join(P.claudeSkills, s.dir);
+    const dst = path.join(dstDir, s.dir);
     if (fs.existsSync(dst) && !fs.existsSync(path.join(dst, MARK))) continue; // user's own skill wins
     fs.rmSync(dst, { recursive: true, force: true });
     fs.cpSync(path.join(P.skills, s.dir), dst, { recursive: true });
     fs.writeFileSync(path.join(dst, MARK), 'Copied from .agents/skills by the harness. Edit the original there.\n');
     synced++;
   }
-  for (const d of fs.readdirSync(P.claudeSkills, { withFileTypes: true })) {
-    if (d.isDirectory() && !names.has(d.name) && fs.existsSync(path.join(P.claudeSkills, d.name, MARK))) {
-      fs.rmSync(path.join(P.claudeSkills, d.name), { recursive: true, force: true });
+  for (const d of fs.readdirSync(dstDir, { withFileTypes: true })) {
+    if (d.isDirectory() && !names.has(d.name) && fs.existsSync(path.join(dstDir, d.name, MARK))) {
+      fs.rmSync(path.join(dstDir, d.name), { recursive: true, force: true });
+      removed++;
+    }
+  }
+  return { synced, removed };
+}
+
+// Mirror agents/<role>.md into .claude/agents/ so roles are native Claude Code subagents
+// (the frontmatter is compatible; harness-only fields are ignored there).
+// Same ownership rule as skills: only files carrying AGENT_MARK are updated or removed.
+const AGENT_MARK = '<!-- harness-synced:';
+export function syncAgents(dstDir = P.claudeAgents, srcDir = P.agentDefs) {
+  const roles = fs.readdirSync(srcDir).filter((f) => f.endsWith('.md') && f !== 'README.md');
+  fs.mkdirSync(dstDir, { recursive: true });
+  const ours = (file) => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(AGENT_MARK);
+  let synced = 0;
+  let removed = 0;
+  for (const f of roles) {
+    const dst = path.join(dstDir, f);
+    if (fs.existsSync(dst) && !ours(dst)) continue; // user's own subagent wins
+    const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
+    const m = text.match(/^(---\r?\n[\s\S]*?\r?\n---\r?\n)([\s\S]*)$/);
+    if (!m) continue; // no frontmatter: not a valid subagent
+    const note = `${AGENT_MARK} edit agents/${f}, not this copy -->\n` +
+      '> Called as a subagent outside the harness loop there is no board task: skip `task submit`/`task block`\n' +
+      '> and report your result to the caller instead.\n';
+    fs.writeFileSync(dst, `${m[1]}${note}${m[2]}`);
+    synced++;
+  }
+  for (const f of fs.readdirSync(dstDir)) {
+    if (f.endsWith('.md') && !roles.includes(f) && ours(path.join(dstDir, f))) {
+      fs.rmSync(path.join(dstDir, f));
       removed++;
     }
   }
