@@ -7,7 +7,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const ROOT = process.env.HARNESS_ROOT || path.resolve(HERE, '..', '..');
+const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+const within = (p, root) => p === root || p.startsWith(root + path.sep);
+function resolveRoot(envRoot, entry) {
+  const env = envRoot && real(envRoot);
+  const own = entry && /[\\/]harness[\\/](cli|loop|server)\.mjs$/.test(entry) ? real(path.resolve(path.dirname(entry), '..')) : null;
+  if (env && (!own || within(own, env))) return env;
+  return own || path.resolve(HERE, '..', '..');
+}
+export const ROOT = resolveRoot(process.env.HARNESS_ROOT, process.argv[1] && path.resolve(process.argv[1]));
 export const STATE_DIR = path.join(ROOT, '.harness');
 export const P = {
   tasks: path.join(STATE_DIR, 'tasks.json'),

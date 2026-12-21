@@ -31,13 +31,14 @@ function project(loop = {}) {
   return dir;
 }
 
+const { HARNESS_AGENT, ...humanEnv } = process.env;
 const cli = (dir, ...args) => execFileSync('node', [path.join(dir, 'harness/cli.mjs'), ...args], {
-  cwd: dir, encoding: 'utf8', env: { ...process.env, HARNESS_ROOT: dir },
+  cwd: dir, encoding: 'utf8', env: { ...humanEnv, HARNESS_ROOT: dir },
 });
 function run(dir, id, env = {}) {
   const r = spawnSync('node', [path.join(dir, 'harness/loop.mjs'), '--task', id], {
     cwd: dir, encoding: 'utf8', timeout: 60000,
-    env: { ...process.env, HARNESS_ROOT: dir, MOCK_DELAY_MS: '5', ...env },
+    env: { ...humanEnv, HARNESS_ROOT: dir, MOCK_DELAY_MS: '5', ...env },
   });
   assert.notEqual(r.signal, 'SIGTERM', `loop timed out:\n${r.stdout}\n${r.stderr}`);
   return JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks.find((t) => t.id === id);
@@ -123,4 +124,14 @@ test('design first: a UI change without a design sends the task to a designer', 
   assert.deepEqual(t.depends_on, [d.id]);
   assert.equal(t.design, d.design);
   assert.equal(t.attempts, 0, 'the redirect does not use an attempt');
+});
+
+test('a copied harness ignores HARNESS_ROOT pointing at another project', () => {
+  const real = project();
+  const copy = project();
+  cli(real, 'task', 'list');
+  execFileSync('node', [path.join(copy, 'harness/cli.mjs'), 'task', 'add', 'Demo seed'], { cwd: copy, env: { ...humanEnv, HARNESS_ROOT: real } });
+  const titles = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks.map((t) => t.title);
+  assert.deepEqual(titles(real), []);
+  assert.deepEqual(titles(copy), ['Demo seed']);
 });
