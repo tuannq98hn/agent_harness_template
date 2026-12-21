@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Agent-First Harness — run a team of AI coding agents on your repo</title>
+<meta name="description" content="A board, a work loop, a quality gate and a reviewer for Claude Code and Codex agents. Zero npm dependencies.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Agent-First Harness, home"><span class="mark" aria-hidden="true">AH</span><span>Agent-First Harness</span></a>
+    <nav class="sections" aria-label="Sections">
+      <ul>
+        <li class="hide-sm"><a href="#what">What it does</a></li>
+        <li class="hide-sm"><a href="#who">Who it's for</a></li>
+        <li><a href="#start">Quick start</a></li>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">For Claude Code and Codex</p>
+        <h1 id="hero-title">Run a team of AI coding agents on your repo, with you in charge.</h1>
+        <p class="lede">A task board, a work loop, a quality gate and a reviewer agent. Agents plan, design, build and test; nothing is done until the gate and the review pass, and key calls wait for you.</p>
+        <div class="cta">
+          <a class="btn primary" href="#start">Get started in 5 minutes</a>
+          <a class="btn" href="https://github.com/OWNER/agent-first-harness-template">View on GitHub</a>
+        </div>
+        <ul class="facts" aria-label="Requirements">
+          <li>Zero npm dependencies</li>
+          <li>Node.js 18+</li>
+          <li>Try it free on the mock runtime</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <div class="shot-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4317 · Overview</span></div>
+        <picture>
+          <source srcset="img/needs-you-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="img/needs-you-light.webp" width="648" height="520" alt="The dashboard's Needs you list with four items: approve the Sign-in screen design, answer an agent's question about recipe import, provide Stripe test keys, and review a decision an agent already made. Each has its own buttons; everything else keeps running.">
+        </picture>
+        <figcaption>The <strong>Needs you</strong> list: approvals, questions, keys and decisions. Everything else keeps running.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="what" aria-labelledby="what-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">What it does</p>
+        <h2 id="what-title">A repo harness that keeps agents on the rails</h2>
+      </div>
+      <ul class="grid">
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M12 11v3M7 16l3-2M17 16l-3-2"/></svg></span>Agents with roles</h3><p>Orchestrator, planner, designer, implementers, tester, reviewer and docs gardener, each with its own rules.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg></span>A work loop</h3><p>Dispatches tasks, runs the quality gate and a reviewer, retries with feedback or parks work for you.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>Quality gate</h3><p>Every submission must pass your checks before review. No new comments slip into product code.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></span>Local dashboard</h3><p>Board, issues, live agent activity and chat with any agent, at 127.0.0.1:4317.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg></span>Design first</h3><p>A designer agent mocks every screen before it is built; key screens wait for your approval.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>Kickoff, then autonomy</h3><p>One kickoff chat settles goal, stack and rules. After that agents decide by policy and stop only for what needs you.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h10v10H7z"/><path d="M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span>Claude Code or Codex</h3><p>Pick the runtime and model per agent. Agents can ask each other across runtimes.</p></li>
+        <li class="card"><h3><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>Limits and schedules</h3><p>Usage limits pause and requeue without losing an attempt. Run the loop on a timer or a nightly schedule.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="who" aria-labelledby="who-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Who it's for</p>
+        <h2 id="who-title">Built for people who ship with agents and answer for the result</h2>
+      </div>
+      <div class="who">
+        <article class="card">
+          <span class="tag">Developers</span>
+          <h3>You use Claude Code or Codex and want more than one agent on a repo</h3>
+          <ul>
+            <li>Turn a goal into small tasks with acceptance criteria.</li>
+            <li>Let several agents work through the board while you do something else.</li>
+            <li>Step in only for designs, keys and real decisions.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="tag">Tech leads</span>
+          <h3>You need agent work to be safe and controllable</h3>
+          <ul>
+            <li>Nothing is marked done without the quality gate and a reviewer.</li>
+            <li>Agents in the loop cannot <code>git push</code>.</li>
+            <li>Money, security, legal and irreversible choices always wait for a human.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" aria-labelledby="start-title">
+    <div class="wrap quick">
+      <div class="section-head">
+        <p class="eyebrow">Quick start</p>
+        <h2 id="start-title">Get started in 5 minutes</h2>
+        <p>Runs on the mock runtime first, so trying it costs no tokens. You need git and Node.js 18+.</p>
+      </div>
+      <div>
+        <ol class="steps">
+          <li><div class="step-body">
+            <h3>Get the template <span class="time">1 min</span></h3>
+            <div class="code" data-code>
+              <div class="code-bar"><span class="label">terminal</span><button class="copy" type="button" aria-label="Copy step 1 commands"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button><span class="nojs-hint">Select to copy</span></div>
+<pre><code>git clone https://github.com/OWNER/agent-first-harness-template.git my-project
+cd my-project
+node harness/cli.mjs init</code></pre>
+              <p class="copy-msg" role="status" hidden></p>
+            </div>
+          </div></li>
+          <li><div class="step-body">
+            <h3>Switch to the mock runtime <span class="time">1 min</span></h3>
+            <p>In <code>harness.config.json</code>, set <code>"default_runtime"</code> to <code>"mock"</code>. Agents then answer instantly without calling a model.</p>
+            <div class="code" data-code>
+              <div class="code-bar"><span class="label">harness.config.json</span><button class="copy" type="button" aria-label="Copy step 2 setting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button><span class="nojs-hint">Select to copy</span></div>
+<pre><code>"default_runtime": "mock",</code></pre>
+              <p class="copy-msg" role="status" hidden></p>
+            </div>
+          </div></li>
+          <li><div class="step-body">
+            <h3>Add a task and start the loop <span class="time">2 min</span></h3>
+            <div class="code" data-code>
+              <div class="code-bar"><span class="label">terminal</span><button class="copy" type="button" aria-label="Copy step 3 commands"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button><span class="nojs-hint">Select to copy</span></div>
+<pre><code>node harness/cli.mjs task add "Try the loop" --accept "it works"
+./dashboard.sh   <span class="c"># Windows: dashboard.cmd</span></code></pre>
+              <p class="copy-msg" role="status" hidden></p>
+            </div>
+            <p>Open <code>http://127.0.0.1:4317</code> and press <strong>Start loop</strong>. Watch the task move from To do to Done.</p>
+          </div></li>
+          <li><div class="step-body">
+            <h3>Give it real work <span class="time">1 min</span></h3>
+            <p>Set <code>"default_runtime"</code> back to <code>"claude"</code> or <code>"codex"</code>, then start a kickoff with the orchestrator. Pick either way:</p>
+            <p><strong>In the dashboard:</strong> open <strong>Kickoff</strong> in the sidebar, press <strong>Start kickoff in chat</strong> and describe your idea after <code>Kickoff:</code>.</p>
+            <p class="or">or, in a terminal:</p>
+            <div class="code" data-code>
+              <div class="code-bar"><span class="label">terminal</span><button class="copy" type="button" aria-label="Copy step 4 command"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button><span class="nojs-hint">Select to copy</span></div>
+<pre><code>claude --agent orchestrator   <span class="c"># then type: Kickoff: &lt;your idea&gt;</span></code></pre>
+              <p class="copy-msg" role="status" hidden></p>
+            </div>
+          </div></li>
+        </ol>
+        <p class="next">Next: read the <a href="https://github.com/OWNER/agent-first-harness-template#readme">README</a> for the dashboard tour, or run <code>node harness/cli.mjs help</code> for every board command.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./"><span class="mark" aria-hidden="true">AH</span><span>Agent-First Harness</span></a>
+        <p class="blurb">AI agents on your repo, with a board, a quality gate and a human in charge.</p>
+      </div>
+      <nav aria-labelledby="f-project"><h2 id="f-project">Project</h2><ul>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template">GitHub</a></li>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template#readme">README</a></li>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template/issues">Issues</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f-docs"><h2 id="f-docs">Docs</h2><ul>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template/blob/main/ARCHITECTURE.md">Architecture</a></li>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template/blob/main/AGENTS.md">Agent rules</a></li>
+        <li><a href="https://github.com/OWNER/agent-first-harness-template/tree/main/.agents/skills">Skills</a></li>
+      </ul></nav>
+      <nav aria-labelledby="f-page"><h2 id="f-page">On this page</h2><ul>
+        <li><a href="#what">What it does</a></li>
+        <li><a href="#who">Who it's for</a></li>
+        <li><a href="#start">Quick start</a></li>
+      </ul></nav>
+    </div>
+    <p class="legal">No cookies, no tracking. Works with Claude Code, Codex CLI or any CLI agent you configure.</p>
+  </div>
+</footer>
+
+<script>
+document.documentElement.classList.remove('no-js');
+
+function setStatus(block, status) {
+  const btn = block.querySelector('.copy'), label = btn.querySelector('span'), msg = block.querySelector('.copy-msg');
+  btn.dataset.status = status;
+  label.textContent = status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy';
+  msg.hidden = status !== 'failed';
+  msg.textContent = status === 'failed' ? 'Could not copy. The text is selected: press Ctrl+C (⌘C on Mac).' : '';
+}
+
+document.querySelectorAll('[data-code]').forEach((block) => {
+  const btn = block.querySelector('.copy');
+  btn.addEventListener('click', async () => {
+    const code = block.querySelector('code').innerText.split('\n').filter((l) => !l.trim().startsWith('#')).map((l) => l.replace(/\s+#.*$/, '')).join('\n').trim();
+    try { await navigator.clipboard.writeText(code); setStatus(block, 'copied'); clearTimeout(btn.timer); btn.timer = setTimeout(() => setStatus(block, 'idle'), 2000); }
+    catch { clearTimeout(btn.timer); const r = document.createRange(); r.selectNodeContents(block.querySelector('code')); getSelection().removeAllRanges(); getSelection().addRange(r); setStatus(block, 'failed'); }
+  });
+});
+</script>
+</body>
+</html>

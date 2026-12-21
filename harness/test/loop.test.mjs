@@ -135,3 +135,16 @@ test('a copied harness ignores HARNESS_ROOT pointing at another project', () => 
   assert.deepEqual(titles(real), []);
   assert.deepEqual(titles(copy), ['Demo seed']);
 });
+
+test('task cancel closes a task with a reason; req done --value reaches the prompt and refuses secrets', () => {
+  const dir = project();
+  cli(dir, 'task', 'add', 'Junk');
+  assert.match(cli(dir, 'task', 'cancel', 'T-001', '--reason', 'made by mistake'), /cancelled/);
+  const t = JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks[0];
+  assert.equal(t.status, 'done'); assert.equal(t.cancelled, true);
+  cli(dir, 'req', 'add', 'Repo URL', '--kind', 'decision');
+  cli(dir, 'req', 'done', 'R-001', '--value', 'github.com/acme/app');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, '.harness/requirements.json'), 'utf8')).requirements[0].value, 'github.com/acme/app');
+  cli(dir, 'req', 'add', 'Stripe', '--env', 'STRIPE_KEY');
+  assert.throws(() => cli(dir, 'req', 'done', 'R-002', '--value', 'sk_live_x'), /Secrets go in .env/);
+});

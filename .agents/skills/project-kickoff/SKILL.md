@@ -42,6 +42,8 @@ obra/superpowers (brainstorming) and BMAD-METHOD (analyst/architect elicitation,
    Then tell the human in a few lines: what was decided, what is still NEEDED (`req list`), and how
    to start the loop (dashboard **Start loop**, or `node harness/loop.mjs` in a terminal). The
    kickoff works the same in the dashboard chat and in a terminal (`claude --agent orchestrator`).
+   If the project folder is new to Claude Code, ask the human to run `claude` there once and accept the
+   trust dialog; until then Claude Code ignores the allow-list in `.claude/settings.json` for loop agents.
 
 ## Design (decide all of it now; it can change later with `design set`)
 
@@ -63,8 +65,9 @@ c. **Approval** → `design set --approval key-screens` (recommended: the human 
 d. **What counts as UI** → `design set --ui-paths "<globs>"` for the chosen stack, e.g.
    `src/**/*.tsx,app/**/*.tsx` (React/Next), `lib/**/screens/**,lib/**/widgets/**` (Flutter),
    `**/*.swift` views folder (iOS). A change there without a design makes the loop create a design task first.
-e. **Key screens** → `docs/DESIGN.md` "Key screens", and one task each:
-   `task add "Design: <screen>" --role designer --design docs/design/<slug>/ --human-approval --priority P1 --accept "<states: default, empty, loading, error>;matches DESIGN.md direction"`.
+e. **Key screens** → list them in `docs/DESIGN.md` "Key screens" and mark them in the planner task
+   descriptions. Do not create design tasks at kickoff: the planner creates them after the spec, so
+   the designer works from real content and states (`--human-approval` on key screens).
 
 ## Needs from the human
 
@@ -78,7 +81,8 @@ node harness/cli.mjs req add "<what>" --kind secret|account|access|asset|setup \
 
 - Add the env names (no values) to `.env.example` and `docs/references/env-reference.md`.
 - Ask the human to put values in `.env` now. Never ask them to paste secrets in the chat, never read `.env`.
-  A requirement with `--env` is met as soon as those names have values; others: the human runs `req done`.
+  A requirement with `--env` is met as soon as those names have values; others: the human runs
+  `req done R-… [--value "<non-secret answer, e.g. a repo URL>"]`, and the value reaches the tasks.
 - **Missing is fine.** Only tasks that cannot be done honestly without the real thing get
   `--requires R-…`: live integration checks, deploys, publishing, e2e against the real service, real
   payments. Everything else is built against an interface + mock + `.env.example` names and runs now.

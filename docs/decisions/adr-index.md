@@ -22,3 +22,4 @@ Create or update an ADR when changing:
 - Public API contracts
 - Payment/ads/analytics integrations
 - AI provider/tooling strategy
+| ADR-0003 | Landing page as plain HTML/CSS in `site/` | Accepted (human) | 2026-12-21 |

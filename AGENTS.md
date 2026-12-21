@@ -37,3 +37,4 @@ Read only what your task needs.
 ## Gotchas
 
 <!-- Add one line each time an agent trips on something non-obvious in this repo. Delete lines that stop being true. -->
+- To try board commands (`task add`, the loop) for a demo or a check, use a fresh clone in a temp folder, never this board. `task cancel` removes a task made by mistake.

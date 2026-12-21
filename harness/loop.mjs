@@ -120,7 +120,7 @@ function extraBlocks(t) {
   if (t.requires?.length) {
     const reqs = new Map(getReqs().map((r) => [r.id, r]));
     const env = envNames();
-    out.push(`## Needs from the human\n${t.requires.map((id) => { const r = reqs.get(id); return `- ${id} ${r ? `${r.title}: ${reqMet(r, env) ? 'available' : `NOT available yet (${reqHint(r)}) — build against mocks/.env.example, never call the live service`}` : 'unknown requirement'}`; }).join('\n')}\nNever read or print secret values; use the env var names.`);
+    out.push(`## Needs from the human\n${t.requires.map((id) => { const r = reqs.get(id); return `- ${id} ${r ? `${r.title}: ${reqMet(r, env) ? `available${r.value ? `: ${r.value}` : ''}` : `NOT available yet (${reqHint(r)}) — build against mocks/.env.example, never call the live service`}` : 'unknown requirement'}`; }).join('\n')}\nNever read or print secret values; use the env var names.`);
   }
   return out.length ? `\n${out.join('\n\n')}\n` : '';
 }

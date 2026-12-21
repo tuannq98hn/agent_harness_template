@@ -40,3 +40,9 @@ test('detectSetup spots trust/login problems', () => {
   assert.ok(detectSetup('spawn codex ENOENT'));
   assert.equal(detectSetup('3 tests failed'), null);
 });
+
+test('Claude Code 5-hour and weekly limit messages count as usage limits', async () => {
+  const { detectLimit } = await import('../lib/runner.mjs');
+  for (const m of ["You've hit your 5-hour limit · resets 1:30am (Asia/Saigon)", "You've hit your weekly limit · resets Mon 9am"]) assert.ok(detectLimit(m), m);
+  assert.equal(detectLimit('Refactored the rate of the limiter'), null);
+});

@@ -18,6 +18,7 @@ Tasks
   task add "<title>" [--desc ..|--desc-file f] [--role implementer] [--priority P0..P3]
                      [--deps T-001,T-002] [--accept "a;b;c"] [--plan path]
                      [--requires R-001,R-002] [--design docs/design/<slug>/] [--human-approval]
+  task cancel <ID> --reason "<why>"    drop a task made by mistake or no longer needed (kept as done + cancelled)
   task update <ID> [--status todo|in-progress|done|pending] [--role R]
                    [--priority P] [--assignee A] [--note ..]
   task note <ID> "<text>"
@@ -32,7 +33,7 @@ Needs from the human (keys, accounts, access, assets) — tasks with --requires 
   req add "<title>" [--kind secret|account|access|asset|setup|decision] [--env NAME1,NAME2]
                     [--why ..] [--how "<where to get it>"] [--task T-001,T-002]
   req link <T-ID> <R-ID>            this task waits for that requirement
-  req done <R-ID> [--note ..]       (human) provided — needed only when it has no --env names
+  req done <R-ID> [--value ..] [--note ..]   (human) provided; --value for non-secret answers (a URL, a name)
   req waive <R-ID> --note ".."      (human) will not be provided; tasks go ahead on mocks
 
 Design (harness.config.json → design; set at kickoff, change any time)
@@ -145,6 +146,12 @@ function main() {
         }, actor);
         return out(`created ${fmtTask(t)}`);
       }
+      case 'cancel': {
+        if (typeof flags.reason !== 'string' || !flags.reason.trim()) throw new Error('task cancel needs --reason "<why>"');
+        for (const i of getIssues()) if (i.task === pos[0] && i.type === 'blocker' && i.status !== 'done') updateIssue(i.id, { status: 'done' }, actor, `Resolved: ${pos[0]} was cancelled`);
+        const t = updateTask(pos[0], { status: 'done', cancelled: true, submitted: false, pending_reason: null, awaiting_approval: false }, actor, `Cancelled: ${flags.reason}`);
+        return out(`cancelled ${fmtTask(t)}`);
+      }
       case 'update': {
         const patch = {};
         for (const k of ['status', 'role', 'priority', 'assignee', 'title']) if (typeof flags[k] === 'string') patch[k] = flags[k];
@@ -214,7 +221,13 @@ function main() {
         return out(`added ${r.id}: ${reqHint(r)}`);
       }
       case 'link': { linkReq(pos[0], pos[1], actor); return out(`${pos[0]} waits for ${pos[1]}`); }
-      case 'done': { humanOnly(); const r = updateReq(pos[0], { status: 'provided' }, actor, typeof flags.note === 'string' ? flags.note : undefined); return out(`${r.id} provided`); }
+      case 'done': {
+        humanOnly();
+        const value = typeof flags.value === 'string' ? flags.value : undefined;
+        if (value !== undefined && getReqs().find((x) => x.id === pos[0])?.kind === 'secret') throw new Error('Secrets go in .env, never on the board; use --env names instead of --value');
+        const r = updateReq(pos[0], { status: 'provided', ...(value !== undefined ? { value } : {}) }, actor, typeof flags.note === 'string' ? flags.note : undefined);
+        return out(`${r.id} provided`);
+      }
       case 'waive': {
         humanOnly();
         if (typeof flags.note !== 'string') throw new Error('req waive needs --note "<why, and what to do instead>"');

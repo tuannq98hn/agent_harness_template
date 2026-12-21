@@ -25,6 +25,7 @@ project documents in `docs/` (project-kickoff skill); nothing outside `docs/`, `
 |---|---|---|
 | New project, "kickoff", or no `docs/PROJECT_BRIEF.md` | you | follow the `project-kickoff` skill with the human |
 | Large or unclear feature | `planner` | `task add "Plan <feature>" --role planner --desc "<goal, constraints, links>"` |
+| A task made by mistake or no longer needed | you | `task cancel <ID> --reason "…"` (never park it in pending) |
 | Screen or component design | `designer` | `task add "Design: <screen>" --role designer --design docs/design/<slug>/ [--human-approval]` |
 | Clear code change | `implementer` | `task add "<verb + outcome>" --role implementer --accept "a;b;c" [--plan …] [--deps …]` |
 | Bug report | `tester` then `implementer` | **use the bug flow below** |

@@ -25,6 +25,7 @@ check() {
 check "agent context" bash scripts/agent/check_context.sh
 check "architecture rules" bash scripts/ci/verify_architecture.sh
 check "no new code comments" node harness/hooks/no-comments.mjs --diff
+check "site links" node scripts/ci/check_site_links.mjs
 
 # ---- static analysis (tests run once, in run_all_tests.sh) ----
 if [[ -f package.json ]] && command -v npm >/dev/null 2>&1; then
