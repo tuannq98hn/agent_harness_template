@@ -20,7 +20,9 @@ import {
   ROOT, P, ensureState, loadConfig, loadRole, getTasks, updateTask, addIssue, updateIssue, getIssues,
   getAgents, setAgent, writeJson, readJson, mutate, logActivity, unavailableRuntimes, runtimeOf, pidAlive, now,
   readDoc, bugReportPath, syncSkills, syncAgents, worktreesOn, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
+  addTask, reqBlockedTasks, getReqs, envNames, reqMet, reqHint, designConfig,
 } from './lib/store.mjs';
+import { globRe } from './hooks/no-comments.mjs';
 import { snapshot, changedSince } from './lib/changes.mjs';
 import { runAgent, stopAll, killTree, checkRuntime, maybeProbeLimits, restoreHomeRuntimes, fallbackRuntime } from './lib/runner.mjs';
 
@@ -69,8 +71,9 @@ function recoverStale() {
 function readyTasks() {
   const tasks = getTasks();
   const done = new Set(tasks.filter((t) => t.status === 'done').map((t) => t.id));
+  const waitingOnHuman = SINGLE ? new Set() : reqBlockedTasks(tasks);
   return tasks
-    .filter((t) => t.status === 'todo' && !running.has(t.id))
+    .filter((t) => t.status === 'todo' && !running.has(t.id) && !waitingOnHuman.has(t.id))
     .filter((t) => SINGLE ? t.id === argTask : (t.depends_on || []).every((d) => done.has(d)))
     .sort((a, b) => (PRIO[a.priority] ?? 9) - (PRIO[b.priority] ?? 9) || a.id.localeCompare(b.id));
 }
@@ -102,12 +105,33 @@ function taskPrompt(t) {
   const bugBlock = !issue ? '' : t.kind === 'repro'
     ? `\n## Bug to reproduce: ${issue.id}\nWrite the report to ${bugReportPath(issue.id)} (template docs/bugs/_template.md), add a skipped failing test, then "issue repro ${issue.id} --file ${bugReportPath(issue.id)} --test <path|none>". The quality gate is skipped for this task; the reviewer checks your report.\n`
     : report ? `\n## Repro report (${issue.repro?.file || bugReportPath(issue.id)})${issue.repro && !issue.repro.reproduced ? ' — NOT reproduced by the tester' : ''}\n${report}\n` : '';
+  return `${taskPromptCore(t, notes, issue, bugBlock)}${extraBlocks(t)}`;
+}
+
+// Design source, requirements and design provider for the prompt.
+function extraBlocks(t) {
+  const d = designConfig(cfg());
+  const out = [];
+  if (t.role === 'designer') {
+    out.push(`## Design job\nProvider: ${d.provider} (harness.config.json → design.provider). Follow the designing-ui skill.\nWrite the design to ${t.design || 'docs/design/<screen-slug>/'}${t.human_approval ? '. The human approves this design after review.' : '.'}`);
+  } else if (t.design) {
+    out.push(`## Design source — build exactly this\n${t.design} (README.md + screenshots there). Follow docs/DESIGN.md Visual Parity Checks; invent no UI the design does not show; note any deviation and why.`);
+  }
+  if (t.requires?.length) {
+    const reqs = new Map(getReqs().map((r) => [r.id, r]));
+    const env = envNames();
+    out.push(`## Needs from the human\n${t.requires.map((id) => { const r = reqs.get(id); return `- ${id} ${r ? `${r.title}: ${reqMet(r, env) ? 'available' : `NOT available yet (${reqHint(r)}) — build against mocks/.env.example, never call the live service`}` : 'unknown requirement'}`; }).join('\n')}\nNever read or print secret values; use the env var names.`);
+  }
+  return out.length ? `\n${out.join('\n\n')}\n` : '';
+}
+
+function taskPromptCore(t, notes, issue, bugBlock) {
   return `# Your task: ${t.id} — ${t.title}
 
 Priority: ${t.priority}   Attempt: ${t.attempts}/${t.max_attempts || L().max_attempts}
 ${t.plan ? `Execution plan: ${t.plan}\n` : ''}${issue ? `Fixes issue ${issue.id} (${issue.type}, ${issue.severity}): ${issue.title}\n${issue.description || ''}\n` : ''}
 ## Description
-${t.description || '(none — read the plan/spec, or block with a question if unclear)'}
+${t.description || '(none — read the plan/spec; decide gaps per docs/DECISION_POLICY.md)'}
 ${bugBlock}
 
 ## Acceptance criteria
@@ -120,7 +144,9 @@ ${t.last_feedback ? `\n## Feedback from the previous attempt — fix this first\
 1. Read only what this task needs (linked plan, spec, the code involved). Keep scope to this task.
 2. Do the work in small steps; add a task note after each meaningful step.
 3. Verify yourself (tests/gate) before submitting.
-4. Finish with exactly one of: task submit ${t.id} --summary "..."  OR  task block ${t.id} --reason "..."`;
+4. Unsure about a choice? Follow docs/DECISION_POLICY.md: research, decide, record it, continue.
+   Block only for what that policy says needs the human.
+5. Finish with exactly one of: task submit ${t.id} --summary "..."  OR  task block ${t.id} --reason "..."`;
 }
 
 function changesBlock(files) {
@@ -146,6 +172,7 @@ ${(t.acceptance || []).map((a) => `- ${a}`).join('\n') || '- (none listed)'}
 
 ${changesBlock(files)}
 
+${t.design && t.role !== 'designer' ? `Design source: ${t.design}. Compare the implementation's screenshots with it (docs/DESIGN.md Visual Parity Checks).\n` : ''}${t.role === 'designer' ? 'This is a design task: check it against the spec, docs/DESIGN.md (direction, tokens, states) and the designing-ui skill output contract.\n' : ''}
 Check it against the acceptance criteria and ARCHITECTURE.md, following the reviewing-code skill
 (.agents/skills/reviewing-code/SKILL.md). Do not rewrite the code yourself.
 Finish with exactly one of:
@@ -253,6 +280,8 @@ async function work(t, agent) {
   // Measured before the gate runs, so build/coverage output from the gate is not counted.
   const changed = changedSince(claimed.baseline && new Map(Object.entries(claimed.baseline)), snapshot(cwd));
   if (changed) updateTask(t.id, {}, 'loop', `Files changed: ${changed.join(', ') || '(none)'}`);
+  const ui = uiWithoutDesign(cur, changed);
+  if (ui.length) return redirectToDesign(cur, ui);
 
   if (meta.gate !== 'false' && claimed.kind !== 'repro') {
     log(`${t.id}: running quality gate`);
@@ -294,7 +323,38 @@ async function work(t, agent) {
   return markDone(cur);
 }
 
+// Every UI change needs a design first (design.ui_paths in harness.config.json; empty = check off).
+function uiWithoutDesign(t, changed) {
+  const d = designConfig(cfg());
+  if (!changed?.length || t.design || t.role === 'designer' || d.provider === 'none' || !d.ui_paths.length) return [];
+  const res = d.ui_paths.map(globRe);
+  return changed.filter((f) => res.some((re) => re.test(f)));
+}
+
+function redirectToDesign(t, files) {
+  const slug = t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || t.id.toLowerCase();
+  const dir = `docs/design/${slug}/`;
+  const d = addTask({
+    title: `Design: ${t.title}`, role: 'designer', priority: t.priority, plan: t.plan, design: dir,
+    human_approval: designConfig(cfg()).approval === 'human',
+    description: `${t.id} changed UI (${files.join(', ')}) without a design. Design what it needs first.\n\nTask context:\n${t.description || t.title}`,
+    acceptance: [`${dir} follows the designing-ui output contract (README.md, screenshots of every state)`, 'Matches docs/DESIGN.md direction and tokens', `Covers what ${t.id} needs: ${t.title}`],
+  }, 'loop');
+  updateTask(t.id, {
+    status: 'todo', assignee: null, submitted: false, loop_owned: false, owner_pid: null, design: dir,
+    depends_on: [...(t.depends_on || []), d.id], attempts: Math.max(0, (t.attempts || 1) - 1),
+    last_feedback: `Your change touched UI (${files.join(', ')}) but the task had no design. ${d.id} designs it in ${dir}; when it is done, make the UI match that design exactly.`,
+  }, 'loop', `UI change without a design: created ${d.id} (designer); ${t.id} waits for it.`);
+  log(`${t.id} changed UI without a design — created ${d.id}`);
+  return 'design-first';
+}
+
 function markDone(t) {
+  if (t.human_approval && !t.approved) {
+    updateTask(t.id, { status: 'pending', awaiting_approval: true, loop_owned: false, owner_pid: null, last_feedback: null, pending_reason: `Waiting for your approval${t.design ? ` of ${t.design}` : ''}: Approve, or Retry with what to change` }, 'loop', 'Review passed; waiting for human approval.');
+    log(`${t.id} waits for human approval`);
+    return 'pending';
+  }
   const branch = worktreesOn(L()) ? ` Branch agent/${t.id} is ready to merge.` : '';
   updateTask(t.id, { status: 'done', loop_owned: false, owner_pid: null, last_feedback: null, pending_reason: null, baseline: undefined }, 'loop', `Verified and done.${branch}`);
   if (t.issue_ref) {
@@ -381,7 +441,7 @@ function blockedText(b) {
   if (!b.roots.length) return 'nothing to do';
   return b.roots.slice(0, 3).map((r) => {
     const n = r.waiting.length;
-    const what = r.status === 'pending' ? `${r.id} (pending — answer it, then Retry)` : r.status === 'missing' ? `${r.title} (task does not exist)` : `${r.id} (${r.status})`;
+    const what = r.status === 'pending' ? `${r.id} (pending — answer it, then Retry)` : r.status === 'needs-you' ? `${r.id} (${r.reason})` : r.status === 'missing' ? `${r.title} (does not exist)` : `${r.id} (${r.status})`;
     return `${n} task${n > 1 ? 's' : ''} wait on ${what}`;
   }).join('; ');
 }
@@ -408,6 +468,7 @@ async function runOne() {
   updateTask(argTask, { status: 'todo', assignee: null, submitted: false, review: null, loop_owned: false, owner_pid: null, stop_requested: false, pending_reason: null, ...(reset ? { attempts: 0 } : {}) }, 'human', 'Run this task now (from the dashboard).');
   const unmet = (t0.depends_on || []).filter((d) => task(d)?.status !== 'done');
   if (unmet.length) updateTask(argTask, {}, 'loop', `Note: running even though ${unmet.join(', ')} is not done yet.`);
+  if (reqBlockedTasks([t0]).size) updateTask(argTask, {}, 'loop', `Note: running even though ${t0.requires.join(', ')} is not fully provided; the agent works against mocks.`);
 
   for (;;) {
     if (stopping) return 'stopped by you';
@@ -430,7 +491,7 @@ async function runOne() {
     const e = dispatch(t);
     if (!e) { setLoop({ status: 'waiting', reason: `waiting for a free ${t.role} agent` }); await sleep(L().poll_ms); continue; }
     setLoop({ status: 'running', reason: null, agent: e.agents[0] });
-    await e.promise;
+    if (await e.promise === 'design-first') return `waits for its design task (${task(argTask).depends_on.at(-1)})`;
   }
 }
 

@@ -158,3 +158,45 @@ No MCP server is needed: asks call the agent CLIs (`claude`, `codex`) through th
   runtime; **New** starts a fresh conversation, **Save** writes it to `docs/chat-logs/`.
 - Change which runtime/model an agent uses by clicking it in the Agents list (writes `harness.config.json`).
 - Review merged branches/PRs as usual; the reviewer agent is a filter, not a replacement.
+
+## Kickoff and autonomy
+
+A project starts with a kickoff chat with the orchestrator (`project-kickoff` skill). It writes
+`docs/PROJECT_BRIEF.md`, `docs/CONSTITUTION.md`, ADRs, the design direction in `docs/DESIGN.md`, sets the
+design tool (`design set`), lists what only the human can provide (`req add`) and creates the planner
+tasks. During the loop agents follow `docs/DECISION_POLICY.md`: they research, decide, record (task note,
+or ADR `Accepted (agent)` + a `decision` issue) and continue. `task block` is only for money, security
+model, legal, irreversible actions, conflicts with the human's documents, or new scope.
+
+## Needs from the human (requirements)
+
+`node harness/cli.mjs req add "<what>" --env NAME --how "<where to get it>" [--task T-…]` creates R-….
+A task with `requires: [R-…]` is skipped by the loop until the requirement is met:
+
+- with `--env` names: as soon as each name has a value in `.env`/`.env.local` (names only, never values);
+- otherwise: the human runs `req done R-…` (or **✓ provided** on the dashboard);
+- `req waive R-… --note …`: it will not come; its tasks go ahead on mocks.
+
+Only work that needs the real thing waits (live checks, deploys, publishing, real payments). When nothing
+else can start, the loop stops with "N tasks wait on R-… (put X in .env)".
+
+## Design first
+
+`harness.config.json` → `design` (`design show|set`, dashboard Settings → Design):
+
+| Key | Effect |
+|---|---|
+| `provider` | what the designer uses: `agent-html`, `stitch`, `figma`, `none` |
+| `approval` | `key-screens` (kickoff screens need the human), `human` (every design), `auto` (reviewer only) |
+| `ui_paths` | globs of UI files. A submitted change there from a task without `design` is not reviewed: the loop creates `Design: <title>` (designer), makes the task depend on it, and requeues it without using an attempt |
+
+Tasks created with `--human-approval` go to `pending` with `awaiting_approval` after review passes.
+**✓ Approve** (`task approve`) marks them done; **↻ Retry** with a note sends the feedback to the agent.
+
+## No comments in product code
+
+`harness.config.json` → `comments` (`block`, `ignore` globs; harness and docs folders are ignored).
+Claude Code agents are stopped before the edit by a PreToolUse hook (`harness/hooks/no-comments.mjs`);
+every runtime is checked by the quality gate (`node harness/hooks/no-comments.mjs --diff`, added lines
+vs. the branch base, plus untracked files). Tool directives (`eslint-disable`, `noqa`,
+`@ts-expect-error`, shebang, licence, `ponytail:`) are allowed.

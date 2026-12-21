@@ -99,3 +99,28 @@ test('a usage limit requeues the task without using an attempt', () => {
   assert.ok(fs.existsSync(path.join(dir, '.harness/limits.json')));
   assert.match(fs.readFileSync(path.join(dir, '.harness/limits.json'), 'utf8'), /mock/);
 });
+
+test('human approval: review passes, task waits for the human, approve makes it done', () => {
+  const dir = project();
+  cli(dir, 'task', 'add', 'Design: home', '--role', 'designer', '--design', 'docs/design/home/', '--human-approval');
+  let t = run(dir, 'T-001', { MOCK_WRITE: 'home.html' });
+  assert.equal(t.status, 'pending');
+  assert.equal(t.awaiting_approval, true);
+  cli(dir, 'task', 'approve', 'T-001');
+  t = JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks[0];
+  assert.equal(t.status, 'done');
+});
+
+test('design first: a UI change without a design sends the task to a designer', () => {
+  const dir = project();
+  cli(dir, 'design', 'set', '--ui-paths', '*.tsx');
+  cli(dir, 'task', 'add', 'Add home screen', '--accept', 'home renders');
+  const t = run(dir, 'T-001', { MOCK_WRITE: 'home.tsx' });
+  const all = JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks;
+  const d = all.find((x) => x.role === 'designer');
+  assert.ok(d, 'designer task created');
+  assert.equal(d.design, 'docs/design/add-home-screen/');
+  assert.deepEqual(t.depends_on, [d.id]);
+  assert.equal(t.design, d.design);
+  assert.equal(t.attempts, 0, 'the redirect does not use an attempt');
+});

@@ -4,6 +4,7 @@
 import {
   ensureState, addTask, updateTask, getTasks, addIssue, updateIssue, getIssues,
   getAgents, readActivity, listRoles, retryTask, createBugTasks, registerRepro, listSkills, syncSkills, syncAgents, loadRole, roleSkills, loadConfig, getLimits, runtimeOf, pidAlive, STATUSES, P,
+  addReq, getReqs, updateReq, linkReq, reqMet, reqHint, envNames, approveTask, designConfig, mutateConfig, logActivity,
 } from './lib/store.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -16,6 +17,7 @@ Tasks
   task show <ID>
   task add "<title>" [--desc ..|--desc-file f] [--role implementer] [--priority P0..P3]
                      [--deps T-001,T-002] [--accept "a;b;c"] [--plan path]
+                     [--requires R-001,R-002] [--design docs/design/<slug>/] [--human-approval]
   task update <ID> [--status todo|in-progress|done|pending] [--role R]
                    [--priority P] [--assignee A] [--note ..]
   task note <ID> "<text>"
@@ -23,6 +25,20 @@ Tasks
   task block <ID> --reason "<question for human>"              (-> pending + issue)
   task review <ID> --approve|--reject --note "<feedback>"       (reviewer verdict)
   task retry <ID> [--note "<answer or hint>"]                    (human: requeue, reset attempts)
+  task approve <ID> [--note ..]                                  (human: accept a task waiting for approval)
+
+Needs from the human (keys, accounts, access, assets) — tasks with --requires wait for them
+  req list                          what is needed / available (never prints secret values)
+  req add "<title>" [--kind secret|account|access|asset|setup|decision] [--env NAME1,NAME2]
+                    [--why ..] [--how "<where to get it>"] [--task T-001,T-002]
+  req link <T-ID> <R-ID>            this task waits for that requirement
+  req done <R-ID> [--note ..]       (human) provided — needed only when it has no --env names
+  req waive <R-ID> --note ".."      (human) will not be provided; tasks go ahead on mocks
+
+Design (harness.config.json → design; set at kickoff, change any time)
+  design show
+  design set [--provider agent-html|stitch|figma|none] [--approval human|key-screens|auto]
+             [--ui-paths "src/**/*.tsx,app/**"]   files that count as UI (a change there needs a design)
 
 Issues
   issue list [--status S]
@@ -124,7 +140,8 @@ function main() {
         const t = addTask({
           title: pos[0], description: descOf(flags), role: flags.role, priority: flags.priority,
           depends_on: list(flags.deps), acceptance: list(flags.accept), plan: flags.plan || null,
-          status: flags.status,
+          status: flags.status, requires: list(flags.requires), design: typeof flags.design === 'string' ? flags.design : null,
+          human_approval: !!flags['human-approval'],
         }, actor);
         return out(`created ${fmtTask(t)}`);
       }
@@ -170,8 +187,56 @@ function main() {
         const t = retryTask(pos[0], actor, typeof flags.note === 'string' ? flags.note : undefined);
         return out(`${t.id} is back in todo with a fresh attempt budget`);
       }
+      case 'approve': {
+        if (actor !== 'human') throw new Error('Only the human approves. Submit your work; the loop asks the human.');
+        const t = approveTask(pos[0], actor, typeof flags.note === 'string' ? flags.note : undefined);
+        return out(`${t.id} approved and done`);
+      }
       default: throw new Error(`Unknown task command "${cmd}"\n\n${HELP}`);
     }
+  }
+
+  if (group === 'req') {
+    const humanOnly = () => { if (actor !== 'human') throw new Error('Only the human can mark this. Add a note to your task and keep working on mocks.'); };
+    switch (cmd) {
+      case 'list': case undefined: {
+        const env = envNames();
+        const tasks = getTasks();
+        return out(getReqs().map((r) => {
+          const state = r.status === 'waived' ? 'waived' : reqMet(r, env) ? 'available' : 'NEEDED';
+          const waiting = tasks.filter((t) => t.status !== 'done' && (t.requires || []).includes(r.id)).map((t) => t.id);
+          return `${r.id}  [${state}]  ${r.kind}  ${state === 'NEEDED' ? reqHint(r) : r.title}${waiting.length ? `  (tasks: ${waiting.join(', ')})` : ''}`;
+        }).join('\n') || '(no requirements)');
+      }
+      case 'add': {
+        if (!pos[0]) throw new Error('req add needs a title');
+        const r = addReq({ title: pos[0], kind: flags.kind, env: list(flags.env), why: typeof flags.why === 'string' ? flags.why : '', how: typeof flags.how === 'string' ? flags.how : '', tasks: list(flags.task) }, actor);
+        return out(`added ${r.id}: ${reqHint(r)}`);
+      }
+      case 'link': { linkReq(pos[0], pos[1], actor); return out(`${pos[0]} waits for ${pos[1]}`); }
+      case 'done': { humanOnly(); const r = updateReq(pos[0], { status: 'provided' }, actor, typeof flags.note === 'string' ? flags.note : undefined); return out(`${r.id} provided`); }
+      case 'waive': {
+        humanOnly();
+        if (typeof flags.note !== 'string') throw new Error('req waive needs --note "<why, and what to do instead>"');
+        const r = updateReq(pos[0], { status: 'waived' }, actor, flags.note);
+        return out(`${r.id} waived; its tasks go ahead on mocks`);
+      }
+      default: throw new Error(`Unknown req command "${cmd}"\n\n${HELP}`);
+    }
+  }
+
+  if (group === 'design') {
+    if (cmd === 'set') {
+      mutateConfig((c) => {
+        const d = { ...designConfig(c), ...(c.design || {}) };
+        if (typeof flags.provider === 'string') { if (!['agent-html', 'stitch', 'figma', 'none'].includes(flags.provider)) throw new Error('provider: agent-html | stitch | figma | none'); d.provider = flags.provider; }
+        if (typeof flags.approval === 'string') { if (!['human', 'key-screens', 'auto'].includes(flags.approval)) throw new Error('approval: human | key-screens | auto'); d.approval = flags.approval; }
+        if (typeof flags['ui-paths'] === 'string') d.ui_paths = list(flags['ui-paths']);
+        c.design = d;
+      });
+      logActivity(actor, `design settings: ${JSON.stringify(designConfig())}`);
+    } else if (cmd && cmd !== 'show') throw new Error(`Unknown design command "${cmd}"\n\n${HELP}`);
+    return out(designConfig());
   }
 
   if (group === 'issue') {

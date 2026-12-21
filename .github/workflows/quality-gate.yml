@@ -16,7 +16,11 @@ jobs:
         node: [18, 22] # README promises Node 18+
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the no-comments check diffs against the PR base
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
       - run: bash scripts/agent/run_quality_gate.sh
+        env:
+          NO_COMMENTS_BASE: ${{ github.event.pull_request.base.sha }}

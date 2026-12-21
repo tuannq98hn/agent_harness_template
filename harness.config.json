@@ -11,6 +11,10 @@
       "role": "planner"
     },
     {
+      "id": "designer",
+      "role": "designer"
+    },
+    {
       "id": "dev-1",
       "role": "implementer"
     },
@@ -47,6 +51,25 @@
     "idle_timeout_s": 300,
     "turn_timeout_s": 3600,
     "max_run_minutes": 0
+  },
+  "design": {
+    "provider": "agent-html",
+    "approval": "key-screens",
+    "ui_paths": []
+  },
+  "comments": {
+    "block": true,
+    "ignore": [
+      "harness/**",
+      "scripts/**",
+      "docs/**",
+      "agents/**",
+      ".agents/**",
+      ".claude/**",
+      ".codex/**",
+      ".github/**",
+      ".harness/**"
+    ]
   },
   "schedule": {
     "enabled": false,

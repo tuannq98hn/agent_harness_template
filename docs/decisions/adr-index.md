@@ -1,12 +1,14 @@
 # Architecture Decision Records
 
-Use ADRs to record important technical decisions.
+Use ADRs to record important technical decisions. Status is `Draft`, `Accepted (human)`,
+`Accepted (agent)` (decided under docs/DECISION_POLICY.md; the human may still overturn it) or `Superseded by ADR-xxxx`.
 
 ## ADR List
 
 | ID | Title | Status | Date |
 |---|---|---|---|
 | ADR-0001 | Example decision | Draft | YYYY-MM-DD |
+| ADR-0002 | Kickoff, decision policy, human requirements, design first, no code comments | Accepted (human) | 2026-12-21 |
 
 ## When to Create an ADR
 

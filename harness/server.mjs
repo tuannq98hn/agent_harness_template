@@ -10,6 +10,7 @@ import {
   ROOT, P, ensureState, loadConfig, mutateConfig, readJson, writeJson, getTasks, getIssues, getAgents, addTask, updateTask,
   addIssue, updateIssue, retryTask, readActivity, listRoles, loadRole, logActivity, mutate, now, pidAlive, runtimeOf,
   getLimits, clearLimit, getHealth, setHealth, setAgent, setAgentsRuntime, limitPolicy, boardBlockers, createBugTasks, readDoc, bugReportPath, listSkills, syncSkills, syncAgents, roleSkills, chatIndex, mutateChatIndex, newChat, currentChat, chatMessages, appendChat,
+  getReqs, updateReq, reqMet, reqHint, envNames, approveTask, designConfig,
 } from './lib/store.mjs';
 import { runAgent, stopAgent, killTree, checkRuntime, isChecking, maybeProbeLimits, restoreHomeRuntimes } from './lib/runner.mjs';
 
@@ -95,12 +96,30 @@ function snapshot() {
   return {
     project: cfg.project || path.basename(ROOT),
     tasks: getTasks(), issues: getIssues(), agents, runtimes, limits, jobs: jobs(), loop: loopState(),
-    settings: { default_runtime: cfg.default_runtime, loop: cfg.loop || {}, schedule: cfg.schedule || { enabled: false } },
+    settings: { default_runtime: cfg.default_runtime, loop: cfg.loop || {}, schedule: cfg.schedule || { enabled: false }, design: designConfig(cfg) },
+    requirements: (() => { const env = envNames(); return getReqs().map((r) => ({ ...r, met: reqMet(r, env), hint: reqHint(r) })); })(),
     schedule_state: readSchedState(),
     limit_policy: limitPolicy(cfg),
     blockers: boardBlockers(),
+    designs: listDesigns(),
+    kickoff: { brief: fs.existsSync(path.join(ROOT, 'docs', 'PROJECT_BRIEF.md')), constitution: fs.existsSync(path.join(ROOT, 'docs', 'CONSTITUTION.md')) },
     activity: readActivity(150), roles: listRoles(), skills: listSkills(), at: now(),
   };
+}
+
+const DESIGN_DIR = path.join(ROOT, 'docs', 'design');
+const DESIGN_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+function listDesigns() {
+  if (!fs.existsSync(DESIGN_DIR)) return [];
+  return fs.readdirSync(DESIGN_DIR, { withFileTypes: true }).filter((d) => d.isDirectory())
+    .map((d) => ({ slug: d.name, files: fs.readdirSync(path.join(DESIGN_DIR, d.name)).filter((f) => !f.startsWith('.')).sort() }));
+}
+function sendDesignFile(res, slug, file) {
+  const full = path.resolve(DESIGN_DIR, slug, file);
+  const type = DESIGN_TYPES[path.extname(full).toLowerCase()];
+  if (!type || !full.startsWith(DESIGN_DIR + path.sep) || !fs.existsSync(full)) return send(res, 404, { error: 'not found' });
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Content-Security-Policy': 'sandbox allow-scripts', 'X-Content-Type-Options': 'nosniff' });
+  return res.end(fs.readFileSync(full));
 }
 
 function recentRunEvents(agentId, limit = 150) {
@@ -126,7 +145,7 @@ const offsets = {};
 for (const f of fs.readdirSync(P.runs)) if (f.endsWith('.jsonl')) offsets[f] = fs.statSync(path.join(P.runs, f)).size;
 
 function watchedFiles() {
-  const list = [P.tasks, P.issues, P.agents, P.loop, P.activity, P.limits, P.health, P.config, path.join(P.jobs, '..', 'schedule.json')];
+  const list = [P.tasks, P.issues, P.agents, P.loop, P.activity, P.limits, P.health, P.config, P.reqs, path.join(ROOT, '.env'), path.join(ROOT, '.env.local'), path.join(P.jobs, '..', 'schedule.json')];
   for (const f of fs.readdirSync(P.jobs)) list.push(path.join(P.jobs, f));
   return list;
 }
@@ -245,6 +264,13 @@ function settingsPatch(p) {
       if (p.limits.switch_back !== undefined) lm.switch_back = !!p.limits.switch_back;
       if (p.limits.probe_minutes !== undefined) lm.probe_minutes = Math.max(5, Math.min(240, Math.round(Number(p.limits.probe_minutes) || 15)));
       c.limits = lm;
+    }
+    if (p.design) {
+      const d = { ...designConfig(c) };
+      if (p.design.provider !== undefined) { if (!['agent-html', 'stitch', 'figma', 'none'].includes(p.design.provider)) fail('Unknown design provider'); d.provider = p.design.provider; }
+      if (p.design.approval !== undefined) { if (!['human', 'key-screens', 'auto'].includes(p.design.approval)) fail('Unknown design approval'); d.approval = p.design.approval; }
+      if (p.design.ui_paths !== undefined) d.ui_paths = String(p.design.ui_paths).split(',').map((x) => x.trim()).filter(Boolean);
+      c.design = d;
     }
     if (p.schedule) {
       const hhmm = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || '') ? v : null);
@@ -475,6 +501,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       return send(res, 200, fs.readFileSync(path.join(HERE, 'dashboard', 'index.html')), 'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && parts[0] === 'design' && parts.length === 3) return sendDesignFile(res, decodeURIComponent(parts[1]), decodeURIComponent(parts[2]));
     if (parts[0] !== 'api') return send(res, 404, { error: 'not found' });
     const [, a, b, c] = parts;
     const M = req.method;
@@ -529,6 +556,12 @@ const server = http.createServer(async (req, res) => {
     if (M === 'POST' && a === 'tasks' && !b) return send(res, 201, addTask(await body(req), 'human'));
     if (M === 'POST' && a === 'tasks' && b && c === 'run') return send(res, 200, runTask(b));
     if (M === 'POST' && a === 'tasks' && b && c === 'stop') return send(res, 200, stopTask(b));
+    if (M === 'POST' && a === 'tasks' && b && c === 'approve') { const x = await body(req); return send(res, 200, approveTask(b, 'human', x.note)); }
+    if (M === 'POST' && a === 'requirements' && b && (c === 'done' || c === 'waive')) {
+      const x = await body(req);
+      if (c === 'waive' && !x.note) fail('Say why, and what the agents should do instead');
+      return send(res, 200, updateReq(b, { status: c === 'done' ? 'provided' : 'waived' }, 'human', x.note));
+    }
     if (M === 'POST' && a === 'tasks' && b && c === 'retry') { const x = await body(req); return send(res, 200, retryAndRun(b, x.note)); }
     if (M === 'PATCH' && a === 'tasks' && b) {
       const { note, ...patch } = await body(req);

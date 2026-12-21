@@ -12,6 +12,7 @@ export const STATE_DIR = path.join(ROOT, '.harness');
 export const P = {
   tasks: path.join(STATE_DIR, 'tasks.json'),
   issues: path.join(STATE_DIR, 'issues.json'),
+  reqs: path.join(STATE_DIR, 'requirements.json'),
   agents: path.join(STATE_DIR, 'agents.json'),
   loop: path.join(STATE_DIR, 'loop.json'),
   activity: path.join(STATE_DIR, 'activity.jsonl'),
@@ -63,6 +64,7 @@ export function ensureState() {
   if (!fs.existsSync(P.health)) writeJson(P.health, { runtimes: {} });
   if (!fs.existsSync(P.tasks)) writeJson(P.tasks, { seq: 0, tasks: [] });
   if (!fs.existsSync(P.issues)) writeJson(P.issues, { seq: 0, issues: [] });
+  if (!fs.existsSync(P.reqs)) writeJson(P.reqs, { seq: 0, requirements: [] });
   if (!fs.existsSync(P.agents)) writeJson(P.agents, { agents: {} });
   if (!fs.existsSync(P.loop)) writeJson(P.loop, { status: 'stopped' });
   // Make sure every configured agent instance has a runtime entry.
@@ -155,6 +157,9 @@ export function addTask(input, by = 'human') {
       depends_on: input.depends_on || [],
       acceptance: input.acceptance || [],
       plan: input.plan || null,
+      requires: input.requires || [],     // R-… the human must provide before this task can start
+      design: input.design || null,       // docs/design/<slug>/ this UI task is built from
+      human_approval: !!input.human_approval, // after review: pending until the human approves
       kind: input.kind || null,          // 'repro' | 'fix' | null
       issue_ref: input.issue_ref || null, // issue this task reproduces or fixes
       issues: [],
@@ -354,7 +359,8 @@ export function retryTask(id, by = 'human', note) {
   }
   return updateTask(id, {
     status: 'todo', attempts: 0, assignee: null, submitted: false, review: null, pending_reason: null,
-    loop_owned: false, owner_pid: null, stop_requested: false,
+    loop_owned: false, owner_pid: null, stop_requested: false, awaiting_approval: false,
+    ...(before.awaiting_approval ? { last_feedback: `The human did not approve it yet. Their feedback: ${note || '(none given; ask in a note)'}` } : {}),
   }, by, note ? `Retry: ${note}` : 'Retry requested.');
 }
 
@@ -593,12 +599,15 @@ export function setAgentsRuntime(ids, to, { auto = false, by = 'human' } = {}) {
 export function boardBlockers() {
   const tasks = getTasks();
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const unmet = (t) => (t.depends_on || []).filter((d) => byId.get(d)?.status !== 'done');
+  const reqs = new Map(getReqs().map((r) => [r.id, r]));
+  const env = envNames();
+  const unmet = (t) => [...(t.depends_on || []).filter((d) => byId.get(d)?.status !== 'done'), ...unmetReqs(t, reqs, env)];
   const memo = new Map();
   const roots = (t, seen = new Set()) => {
     if (memo.has(t.id)) return memo.get(t.id);
     const out = new Set();
     for (const d of unmet(t)) {
+      if (d.startsWith('R-')) { out.add(d); continue; }
       const dt = byId.get(d);
       if (!dt) { out.add(`missing:${d}`); continue; }
       if (seen.has(d)) continue;
@@ -616,8 +625,104 @@ export function boardBlockers() {
     for (const r of roots(t)) (blockedBy[r] = blockedBy[r] || []).push(t.id);
   }
   const rootList = Object.entries(blockedBy).map(([id, waiting]) => {
+    if (id.startsWith('R-')) {
+      const r = reqs.get(id);
+      return { id, status: r ? 'needs-you' : 'missing', title: r?.title || id, reason: r ? reqHint(r) : `requirement ${id} does not exist`, waiting };
+    }
     const t = byId.get(id);
     return { id, status: t?.status || 'missing', title: t?.title || id.replace(/^missing:/, ''), reason: t?.pending_reason || null, waiting };
   }).sort((a, b) => b.waiting.length - a.waiting.length);
   return { ready, todo: todo.length, roots: rootList, in_progress: tasks.filter((t) => t.status === 'in-progress').map((t) => t.id) };
+}
+
+// ---------- Requirements: what only the human can provide (keys, accounts, access, assets) ----------
+// A task with `requires: [R-…]` is skipped by the loop until each requirement is met. A requirement with
+// `env` names is met as soon as those names have a value in .env/.env.local (or the environment); the
+// harness reads names only and never prints values. Others are met by the human: req done / req waive.
+export function envNames(root = ROOT) {
+  const names = new Set(Object.keys(process.env).filter((k) => process.env[k]));
+  for (const f of ['.env', '.env.local']) {
+    let text = '';
+    try { text = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
+    for (const l of text.split('\n')) {
+      const m = l.match(/^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(.*)$/);
+      if (m && m[2].replace(/^(["'])(.*)\1\s*$/, '$2').trim()) names.add(m[1]);
+    }
+  }
+  return names;
+}
+export const reqMet = (r, env = envNames()) => r.status === 'provided' || r.status === 'waived'
+  || (r.env?.length > 0 && r.env.every((n) => env.has(n)));
+export const unmetReqs = (t, reqs, env) => (t.requires || []).filter((id) => { const r = reqs.get(id); return !r || !reqMet(r, env); });
+export const reqHint = (r) => `${r.title}${r.env?.length ? ` — put ${r.env.join(', ')} in .env` : ' — then: node harness/cli.mjs req done ' + r.id}`;
+
+export function getReqs() { return fs.existsSync(P.reqs) ? readJson(P.reqs).requirements : []; }
+
+// Task ids that cannot start because a requirement is not met yet.
+export function reqBlockedTasks(tasks = getTasks()) {
+  const reqs = new Map(getReqs().map((r) => [r.id, r]));
+  const env = envNames();
+  return new Set(tasks.filter((t) => unmetReqs(t, reqs, env).length).map((t) => t.id));
+}
+
+export function addReq(input, by = 'human') {
+  if (!input.title) throw new Error('A requirement needs a title');
+  const r = mutate(P.reqs, (db) => {
+    db.seq += 1;
+    const x = {
+      id: `R-${String(db.seq).padStart(3, '0')}`,
+      title: input.title,
+      kind: input.kind || 'secret',        // secret | account | access | asset | setup | decision
+      env: input.env || [],                // env var names that satisfy it (values live only in .env)
+      why: input.why || '',
+      how: input.how || '',                // where/how the human gets it
+      status: 'needed',                    // needed | provided | waived
+      notes: [],
+      created_by: by,
+      created_at: now(),
+      updated_at: now(),
+    };
+    db.requirements.push(x);
+    logActivity(by, `needs from the human ${x.id}: ${x.title}`, { ref: x.id });
+    return x;
+  });
+  for (const id of input.tasks || []) linkReq(id, r.id, by);
+  return r;
+}
+
+export function linkReq(taskId, reqId, by = 'human') {
+  const t = getTasks().find((x) => x.id === taskId);
+  if (!t) throw new Error(`Task ${taskId} not found`);
+  if ((t.requires || []).includes(reqId)) return t;
+  return updateTask(taskId, { requires: [...(t.requires || []), reqId] }, by, `Waits for ${reqId} before it can start.`);
+}
+
+export function updateReq(id, patch, by = 'human', note) {
+  if (patch.status && !['needed', 'provided', 'waived'].includes(patch.status)) throw new Error(`Invalid requirement status ${patch.status}`);
+  return mutate(P.reqs, (db) => {
+    const r = db.requirements.find((x) => x.id === id);
+    if (!r) throw new Error(`Requirement ${id} not found`);
+    Object.assign(r, patch, { updated_at: now() });
+    if (note) r.notes.push({ at: now(), by, text: note });
+    logActivity(by, `${id}: ${patch.status || 'note'}${note ? ` (${note.slice(0, 120)})` : ''}`, { ref: id });
+    return r;
+  });
+}
+
+// Human approval step (design tasks): after review the loop parks the task in pending with
+// awaiting_approval; approving it marks it done, Retry with a note sends it back to the agent.
+export function approveTask(id, by = 'human', note) {
+  const t = getTasks().find((x) => x.id === id);
+  if (!t) throw new Error(`Task ${id} not found`);
+  if (!t.awaiting_approval) throw new Error(`${id} is not waiting for approval`);
+  return updateTask(id, { status: 'done', awaiting_approval: false, approved: true, pending_reason: null }, by, `APPROVED${note ? `: ${note}` : ''}`);
+}
+
+export function designConfig(cfg = loadConfig()) {
+  const d = cfg.design || {};
+  return {
+    provider: ['agent-html', 'stitch', 'figma', 'none'].includes(d.provider) ? d.provider : 'agent-html',
+    approval: ['human', 'key-screens', 'auto'].includes(d.approval) ? d.approval : 'key-screens',
+    ui_paths: Array.isArray(d.ui_paths) ? d.ui_paths : [],
+  };
 }

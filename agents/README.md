@@ -23,7 +23,9 @@ Harness-only fields:
 | Role | Gets | Produces | Hands off to |
 |---|---|---|---|
 | orchestrator | your requests (chat), board health | tasks with roles, deps, criteria; bug pairs | everyone (via the board) |
-| planner | "Plan X" tasks | spec, execution plan, ADR, ordered tasks | implementers, testers |
+| orchestrator (kickoff) | a new project | brief, constitution, ADRs, design direction, requirements | planner, designer |
+| planner | "Plan X" tasks | spec, execution plan, ADR, ordered tasks (design tasks before UI tasks) | designer, implementers, testers |
+| designer | "Design: …" tasks | `docs/design/<slug>/` (README, mockup, screenshots per state) | implementer, you (approval) |
 | implementer | one code task / "Fix I-…" | small verified change; Fix section in the bug report | reviewer |
 | tester | "Reproduce I-…", test/verify tasks | `docs/bugs/I-….md`, skipped repro test, test matrix | implementer (fix), reviewer |
 | reviewer | each submission (from the loop) | approve / reject with ordered feedback | loop (done or retry) |
@@ -35,7 +37,7 @@ Harness-only fields:
 2. Board state (tasks, issues) changes only through `node harness/cli.mjs`.
 3. One task at a time. Stay inside the task's scope; new work becomes a new task or issue.
 4. Finish every turn with `task submit` or `task block`. Never mark a task `done` yourself.
-5. When unsure, block with a concrete question instead of guessing.
+5. When unsure, follow `docs/DECISION_POLICY.md`: decide, record, continue; block only for what it escalates.
 6. Never touch secrets, signing keys, store credentials, or production config.
 
 ## Status meaning
@@ -45,7 +47,7 @@ Harness-only fields:
 | `todo` | ready (or waiting on `depends_on`) | open, nobody on it |
 | `in-progress` | an agent owns it right now | someone is fixing it |
 | `done` | gate + review passed | fixed and verified |
-| `pending` | waiting for a human decision/answer | waiting for info or a decision |
+| `pending` | waiting for a human decision/answer, or for **Approve** (`awaiting_approval`) | waiting for info or a decision |
 
 ## Adding a role
 

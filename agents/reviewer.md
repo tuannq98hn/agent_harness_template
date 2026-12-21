@@ -36,7 +36,11 @@ You decide **approve** or **reject**. You never edit code.
   un-skipped, and is skipped with the issue id. No production code changed. You may run the steps.
 - **`Fix I-…`**: the repro test is un-skipped and passes; the report has a Fix section with a root cause
   that explains the evidence (not just "added a null check"); re-run the repro steps or test yourself.
-- **UI work**: compare against the design source per `docs/DESIGN.md` (Visual Parity Checks).
+- **UI work**: the task has a `design` folder and the implementation's screenshots match it per
+  `docs/DESIGN.md` (Visual Parity Checks). UI changed without a design, or invented UI → reject.
+- **`Design: …` (designer)**: the folder follows the `designing-ui` output contract (README, every state
+  and width as PNG), uses the DESIGN.md tokens and direction, and covers the spec's states.
+- **Decisions**: a large choice made by the agent has an ADR `Accepted (agent)` and a `decision` issue.
 
 ## Verdict (exactly one)
 

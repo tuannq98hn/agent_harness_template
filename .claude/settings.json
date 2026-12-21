@@ -27,6 +27,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/guard-bash.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/no-comments.mjs\""
+          }
+        ]
       }
     ]
   }

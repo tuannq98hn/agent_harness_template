@@ -2,7 +2,18 @@
 
 Reusable repository harness for AI-agent-assisted development, with:
 
-- **Multiple agents with roles** — orchestrator (manager), planner, implementers, tester,
+- **Kickoff, then autonomy** — the orchestrator runs a kickoff chat with you (`project-kickoff` skill):
+  goal, scope, business rules, stack (ADRs), design direction and design tool, and everything only you
+  can provide (keys, accounts). After that agents decide by `docs/DECISION_POLICY.md` and only stop for
+  money, security, legal or irreversible choices.
+- **Needs from you** — `req add` lists keys/accounts/assets; only the tasks that need the real thing wait
+  (the loop picks them up once the env names have values in `.env`), everything else runs on mocks.
+- **Design first** — a `designer` role designs every screen before it is built (agent HTML mockups,
+  Google Stitch or Figma via MCP), into `docs/design/`; key screens wait for your **Approve**. A UI change
+  without a design is sent to the designer automatically.
+- **No comments in product code** — a Claude Code hook and the quality gate block new comments
+  (tool directives allowed), for every runtime.
+- **Multiple agents with roles** — orchestrator (manager), planner, designer, implementers, tester,
   reviewer, docs gardener. Rules per role in `agents/`.
 - **A work loop** — tasks are dispatched, verified by the quality gate and a reviewer agent,
   retried with feedback, or parked as `pending` for you.
@@ -18,7 +29,7 @@ Reusable repository harness for AI-agent-assisted development, with:
   environment, evidence, skipped failing test), then fixed by an implementer who starts from that report.
 - **Time control** — stop the loop after N minutes, run it on a daily schedule (e.g. 22:00–06:00
   on weekdays), and stop silent or overlong agent turns.
-- **Skills** — 13 portable, stack-neutral how-tos (TDD, systematic debugging, verification before completion,
+- **Skills** — 15 portable, stack-neutral how-tos (TDD, systematic debugging, verification before completion,
   writing plans, code review, repro reports, UI evidence, code search, …) in `.agents/skills/`,
   mirrored to `.claude/skills/`, recommended per role.
 - **Model per agent** — pick Opus / Sonnet / Haiku (or any model id) for each agent, a whole role,
@@ -51,14 +62,29 @@ Dashboard at a glance:
 
 | Area | What you do there |
 |---|---|
-| Top bar | Start / stop the whole loop, open Settings (runtimes, parallel agents, attempts, gate) |
-| Agents (left) | **All agents on** switches every agent's runtime; click an agent to change its runtime/model or watch its log |
-| Needs you strip | Usage-limit warnings with "Switch to …", pending tasks with Retry |
-| Board (center) | Tasks / Issues / Activity; ▶ Run, ■ Stop, ↻ Retry on each card; drag between columns |
-| Chat (right) | Pick agent and runtime, switch between past chats, New, Save to `docs/chat-logs/` |
+| Top bar | Loop status, Start / Stop loop, Settings (runtimes, parallel agents, attempts, design tool, schedule) |
+| Overview | **Needs you**: approve designs, keys to put in `.env`, questions to answer, agent decisions to review, runtime limits. Then progress, who is working, recent activity |
+| Board / Issues | To do, Working, Needs you, Done; Run, Stop, Retry, Approve on each card; drag between columns |
+| Designs | Every `docs/design/<screen>/` with its screenshots; Review opens states and widths, Approve or send feedback |
+| Decisions | Choices agents made on their own; Looks good, or open and add a note |
+| Agents | Runtime and model per agent, **All agents on**, live log |
+| Kickoff | Start a new project with the orchestrator and see which kickoff files exist |
+| Chat (right) | Pick agent, runtime and model; past chats; Save to `docs/chat-logs/`; shows the same chat's terminal command |
 
-From then on, the usual flow is: open the dashboard → chat with `orchestrator` about what you
-want → it creates tasks → press **Start loop** → answer anything that lands in **Pending**.
+From then on, the usual flow is: chat with `orchestrator` ("kickoff: I want …"), in the dashboard
+or in a terminal → it settles every decision with you and creates the tasks → put the keys it lists
+in `.env` → press **Start loop** (or `node harness/loop.mjs`) → approve key designs and review
+`decision` issues when you have time.
+
+Chat from a terminal instead of the dashboard (same agents, same board):
+
+```bash
+claude --agent orchestrator                 # Claude Code, then type: Kickoff: <your idea>
+codex "Act as agents/orchestrator.md. Kickoff: <your idea>"   # Codex
+node harness/cli.mjs req list               # what only you can provide
+node harness/cli.mjs task approve T-012     # approve a design / task waiting for you
+node harness/cli.mjs design set --provider stitch
+```
 
 Command line equivalents:
 
@@ -118,6 +144,8 @@ files work in both runtimes:
 | `test-driven-development` | implementer, tester | failing test first, red → green → refactor |
 | `verification-before-completion` | implementer, tester, reviewer | run checks and quote evidence before "done" |
 | `writing-plans` | planner, orchestrator | small ordered tasks with files and checks |
+| `project-kickoff` | orchestrator | settle goal, stack, design and needs-from-human before the loop runs |
+| `designing-ui` | designer | design every screen first, in the format implementers build from |
 | `clarifying-requirements` | planner, orchestrator | find the real goal before planning |
 | `reviewing-code` | reviewer | ordered checks, actionable feedback |
 | `receiving-review-feedback` | implementer | verify feedback, fix or push back with evidence |
@@ -129,7 +157,9 @@ files work in both runtimes:
 | `asking-agents` | orchestrator, anyone | `ask` another agent: when, how, exit codes |
 
 These are written for this harness, following practices popularised by the community skill set
-[obra/superpowers](https://github.com/obra/superpowers) and Anthropic's skill guidance. Add project-specific
+[obra/superpowers](https://github.com/obra/superpowers) and Anthropic's skill guidance; the kickoff also
+borrows from [github/spec-kit](https://github.com/github/spec-kit) (constitution, clarify) and
+[BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) (analyst/architect elicitation). Add project-specific
 skills (release build, adding a screen in your architecture, seeding test data) with `writing-skills`.
 
 ## Models
@@ -193,6 +223,9 @@ after you fix it you press **Test again** (or Settings → Test). A CLI that pri
   tree, keep `max_iterations` modest, and review diffs before merging.
 
 ## Recommended first agent prompt
+
+For a new project, start with: `Kickoff: <your idea in a few sentences>` to the orchestrator.
+To adapt the harness to an existing repo:
 
 ```txt
 Read ARCHITECTURE.md, docs/validation/quality-gates.md and docs/agent-workflows/multi-agent-loop.md.
