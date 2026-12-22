@@ -459,6 +459,7 @@ function setView(v) {
   history.replaceState(null, '', `#${v}`);
   renderViews();
 }
+addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.includes(v) && v !== view) setView(v); });
 function renderViews() {
   const pane = view === 'tasks' || view === 'issues' ? 'board' : view;
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== pane; });

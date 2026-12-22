@@ -14,11 +14,13 @@ Moved from README.
 - **No comments in product code** — a Claude Code hook and the quality gate block new comments
   (tool directives allowed), for every runtime.
 - **Multiple agents with roles** — orchestrator (manager), planner, designer, implementers, tester,
-  reviewer, docs gardener. Rules per role in `agents/`.
+  reviewer, docs gardener. Rules per role in `agents/`. Only the planner and orchestrator create or
+  cancel tasks; the CLI lets every other agent change only its own task.
 - **A work loop** — tasks are dispatched, verified by the quality gate and a reviewer agent,
   retried with feedback, or parked as `pending` for you.
 - **A local dashboard** — live agent activity, task and issue boards
-  (todo / in-progress / done / pending), activity log, and chat with any agent.
+  (todo / in-progress / done / pending), activity log, and chat with any agent. Fonts are bundled, so it
+  works offline and sends no third-party requests. The kickoff page shows what is still missing.
 - **Per-agent runtime** — pick Claude Code or Codex (and a model) for each agent from the dashboard.
 - **Usage-limit handling** — a limit pauses the agents on that runtime and requeues their tasks
   without using an attempt. Choose what happens next: wait and continue automatically when the limit

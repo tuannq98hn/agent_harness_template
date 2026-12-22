@@ -12,7 +12,7 @@ Dashboard at a glance:
 | Designs | Every `docs/design/<screen>/` with its screenshots; Review opens states and widths, Approve or send feedback |
 | Decisions | Choices agents made on their own; Looks good, or open and add a note |
 | Agents | Runtime and model per agent, **All agents on**, live log |
-| Kickoff | Start a new project with the orchestrator and see which kickoff files exist |
+| Kickoff | Start a new project with the orchestrator; each step shows what is still missing (placeholders or TBD in the brief and constitution, accepted ADRs, design UI paths, planner tasks) |
 | Chat (right) | Pick agent, runtime and model; past chats; Save to `docs/chat-logs/`; shows the same chat's terminal command |
 
 From then on, the usual flow is: chat with `orchestrator` ("kickoff: I want …"), in the dashboard

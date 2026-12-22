@@ -8,18 +8,24 @@ and key calls wait for you.
 
 Zero npm dependencies · Node.js 18+ · Works with Claude Code and Codex
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-overview-dark.webp">
+  <img src="docs/images/dashboard-overview-light.webp" alt="Dashboard overview: the Needs you inbox with two designs to approve, a key to provide and an agent decision; progress, the working agent and the kickoff chat with the orchestrator">
+</picture>
+
 ## What it does
 
 A repo harness that keeps agents on the rails.
 
 - **Agents with roles** — orchestrator, planner, designer, implementers,
-  tester, reviewer and docs gardener, each with its own rules.
+  tester, reviewer and docs gardener, each with its own rules. Only the
+  planner and orchestrator create tasks; the others change only their own.
 - **A work loop** — dispatches tasks, runs the quality gate and a reviewer,
   retries with feedback or parks work for you.
 - **Quality gate** — every submission must pass your checks before review.
   No new comments slip into product code.
 - **Local dashboard** — board, issues, live agent activity and chat with any
-  agent, at 127.0.0.1:4317.
+  agent, at 127.0.0.1:4317. Works offline; fonts are bundled.
 - **Design first** — a designer agent mocks every screen before it is built;
   key screens wait for your approval.
 - **Kickoff, then autonomy** — one kickoff chat settles goal, stack and rules.
@@ -43,7 +49,10 @@ a repo.
 **Tech leads** — you need agent work to be safe and controllable.
 
 - Nothing is marked done without the quality gate and a reviewer.
-- Agents in the loop cannot git push.
+- Agents in the loop cannot git push, and cannot add, cancel or edit tasks
+  that are not theirs.
+- A whole-flow test (kickoff → plan → design → approval → build → review)
+  runs on the mock runtime in the quality gate, without tokens.
 - Money, security, legal and irreversible choices always wait for a human.
 
 ## Quick start in 5 minutes
@@ -95,7 +104,22 @@ Prefer a terminal to the dashboard? `node harness/loop.mjs` runs the loop, and
 | Overview / Needs you | Approve designs, add keys, answer questions, review decisions |
 | Board | To do, Working, Needs you, Done; Run, Stop, Retry, Approve per card |
 | Designs | Every `docs/design/<screen>/` with screenshots; Approve or send feedback |
+| Kickoff | Start the kickoff; each step shows what is still missing in your docs and board |
 | Chat | Pick agent, runtime and model; past chats; save to `docs/chat-logs/` |
+
+**Board**: one column per status; each card shows what it waits for.
+
+![Board with To do, Working, Needs you and Done columns](docs/images/dashboard-board-light.webp)
+
+**Design review**: screenshots per state and width, the designer's README, Approve or send feedback.
+
+![Design review dialog for the landing page design](docs/images/dashboard-review-light.webp)
+
+**Kickoff**: progress read from the brief, constitution, ADRs, design settings and the board.
+
+![Kickoff page with the step checklist and the orchestrator chat](docs/images/dashboard-kickoff-light.webp)
+
+Screenshots come from a demo project on the mock runtime.
 
 All areas, the usual flow and the command line equivalents:
 [docs/references/dashboard-and-cli.md](docs/references/dashboard-and-cli.md).
