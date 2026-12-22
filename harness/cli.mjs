@@ -70,7 +70,8 @@ Other
   init              create .harness/ state files and the .claude/ mirrors
 
 Statuses: ${STATUSES.join(', ')}
-Actor is taken from $HARNESS_AGENT (set automatically for agents) or "human".`;
+Actor is taken from $HARNESS_AGENT (set automatically for agents) or "human".
+Agents other than the planner and orchestrator cannot add or cancel tasks and change only their own task ($HARNESS_TASK).`;
 
 function parse(argv) {
   const pos = [];
@@ -88,6 +89,18 @@ function parse(argv) {
 }
 
 const actor = process.env.HARNESS_AGENT || 'human';
+const MANAGERS = ['orchestrator', 'planner'];
+const OWN_TASK_CMDS = ['cancel', 'update', 'submit', 'block', 'review', 'retry'];
+function guardAgent(group, cmd, id) {
+  if (actor === 'human') return;
+  const role = loadConfig().agents.find((a) => a.id === actor)?.role;
+  if (MANAGERS.includes(role)) return;
+  const creates = (group === 'task' && cmd === 'add') || (group === 'issue' && cmd === 'fix');
+  if (creates) throw new Error(`Only the planner or orchestrator creates tasks. Found new work? node harness/cli.mjs issue add "<what>" --type risk --task ${process.env.HARNESS_TASK || '<your task>'}`);
+  if (group === 'task' && OWN_TASK_CMDS.includes(cmd) && id !== process.env.HARNESS_TASK) {
+    throw new Error(`${actor} can only ${cmd} its own task (${process.env.HARNESS_TASK || 'none'}), not ${id}. Add a note or open an issue instead.`);
+  }
+}
 const out = (x) => console.log(typeof x === 'string' ? x : JSON.stringify(x, null, 2));
 const fmtTask = (t) => `${t.id}  [${t.status}]  ${t.priority}  ${t.role}${t.assignee ? `@${t.assignee}` : ''}  ${t.title}`;
 const fmtIssue = (i) => `${i.id}  [${i.status}]  ${i.severity}  ${i.type}${i.task ? ` (${i.task})` : ''}${i.repro ? (i.repro.reproduced ? '  [reproduced]' : '  [not reproduced]') : ''}  ${i.title}`;
@@ -121,6 +134,7 @@ function main() {
     if (roleName) { const want = roleSkills(loadRole(roleName).meta); list = list.filter((x) => want.includes(x.name)); }
     return out(list.map((x) => `${x.name.padEnd(30)} ${x.path}\n  ${x.description}`).join('\n') || '(no skills in .agents/skills)');
   }
+  guardAgent(group, cmd, pos[0]);
   if (group === 'activity') return out(readActivity(Number(cmd) || 30).map((e) => `${e.at}  ${e.by}: ${e.text}`).join('\n'));
 
   if (group === 'task') {

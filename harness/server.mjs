@@ -102,8 +102,25 @@ function snapshot() {
     limit_policy: limitPolicy(cfg),
     blockers: boardBlockers(),
     designs: listDesigns(),
-    kickoff: { brief: fs.existsSync(path.join(ROOT, 'docs', 'PROJECT_BRIEF.md')), constitution: fs.existsSync(path.join(ROOT, 'docs', 'CONSTITUTION.md')) },
+    kickoff: kickoffState(cfg),
     activity: readActivity(150), roles: listRoles(), skills: listSkills(), at: now(),
+  };
+}
+
+function kickoffState(cfg) {
+  const read = (...p) => { try { return fs.readFileSync(path.join(ROOT, ...p), 'utf8'); } catch { return null; } };
+  const doc = (text) => text === null ? { exists: false, open: 0 } : { exists: true, open: (text.match(/<[^<>\n]{2,}>/g) || []).length + (text.match(/\bTBD\b/g) || []).length };
+  const decisions = path.join(ROOT, 'docs', 'decisions');
+  const adrs = fs.existsSync(decisions) ? fs.readdirSync(decisions).filter((f) => /^ADR-\d+.*\.md$/.test(f) && /^Status:\s*Accepted \(human\)/m.test(read('docs', 'decisions', f) || '')).length : 0;
+  const design = read('docs', 'DESIGN.md') || '';
+  const personality = (design.match(/^- Personality \(3 words\):(.*)$/m) || [, ''])[1].trim();
+  return {
+    brief: doc(read('docs', 'PROJECT_BRIEF.md')),
+    constitution: doc(read('docs', 'CONSTITUTION.md')),
+    adrs,
+    design_direction: !!personality,
+    design_set: designConfig(cfg).provider === 'none' || designConfig(cfg).ui_paths.length > 0,
+    planner_tasks: getTasks().filter((t) => t.role === 'planner').length,
   };
 }
 
@@ -500,6 +517,11 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       return send(res, 200, fs.readFileSync(path.join(HERE, 'dashboard', 'index.html')), 'text/html; charset=utf-8');
+    }
+    if (req.method === 'GET' && parts[0] === 'fonts' && /^[\w-]+\.(woff2|css)$/.test(parts[1] || '') && parts.length === 2) {
+      const f = path.join(HERE, 'dashboard', 'fonts', parts[1]);
+      if (!fs.existsSync(f)) return send(res, 404, { error: 'not found' });
+      return send(res, 200, fs.readFileSync(f), parts[1].endsWith('.css') ? 'text/css; charset=utf-8' : 'font/woff2');
     }
     if (req.method === 'GET' && parts[0] === 'design' && parts.length === 3) return sendDesignFile(res, decodeURIComponent(parts[1]), decodeURIComponent(parts[2]));
     if (parts[0] !== 'api') return send(res, 404, { error: 'not found' });

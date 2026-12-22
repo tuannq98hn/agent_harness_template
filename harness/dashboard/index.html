@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent console</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 :root {
   --ground: #eef0ec; --panel: #ffffff; --sunk: #f5f6f3; --chip: #f2f4f0; --ink: #17201b; --ink-2: #3f4a44; --muted: #56625b; --faint: #8a938d;
@@ -478,7 +477,7 @@ function renderNav() {
   set('designs', waitingDesigns || designRows().length || '', waitingDesigns > 0);
   set('decisions', openDecisions().length || '');
   set('agents', S.agents.filter((a) => a.status === 'running').length ? `${S.agents.filter((a) => a.status === 'running').length} on` : S.agents.length);
-  set('kickoff', S.kickoff?.brief ? 'done' : 'start', !S.kickoff?.brief);
+  set('kickoff', S.kickoff?.brief?.exists ? 'done' : 'start', !S.kickoff?.brief?.exists);
 }
 
 // ================= header =================
@@ -672,8 +671,8 @@ function renderProgress() {
       ${done ? `<div style="flex:${done};background:var(--done)"></div>` : ''}${work ? `<div style="flex:${work};background:var(--accent)"></div>` : ''}${todo ? `<div style="flex:${todo};background:var(--line-strong)"></div>` : ''}${wait ? `<div style="flex:${wait};background:var(--wait)"></div>` : ''}</div>
     <div class="stats">${stat(done, 'Done', 'var(--done)')}${stat(work, 'Working', 'var(--accent)')}${stat(todo, 'To do', 'var(--line-strong)')}${stat(wait, 'Need you', 'var(--wait)')}</div>
     ${skipped ? `<div style="font-size:13px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:12px">${skipped} task${skipped > 1 ? 's are' : ' is'} skipped until you provide a key or account.</div>` : ''}`
-    : `<div style="color:var(--muted);font-size:13px">No tasks yet. ${S.kickoff?.brief ? 'Ask the orchestrator for work in the chat.' : 'Start with a kickoff: tell the orchestrator your idea.'}</div>
-       ${S.kickoff?.brief ? '' : '<div><button class="primary" data-goto="kickoff">Go to kickoff</button></div>'}`;
+    : `<div style="color:var(--muted);font-size:13px">No tasks yet. ${S.kickoff?.brief?.exists ? 'Ask the orchestrator for work in the chat.' : 'Start with a kickoff: tell the orchestrator your idea.'}</div>
+       ${S.kickoff?.brief?.exists ? '' : '<div><button class="primary" data-goto="kickoff">Go to kickoff</button></div>'}`;
 }
 const feedRow = (e) => `<div class="row"><time>${esc(hhmm(e.at))}</time><span class="by">${esc(e.by)}</span><span>${esc(e.text)}</span></div>`;
 function renderActivity() {
@@ -957,14 +956,16 @@ function renderKickoff() {
   const k = S.kickoff || {};
   const ds = S.settings?.design || {};
   const reqs = S.requirements || [];
+  const docStep = (d, file) => !d?.exists ? [false, `${file} not written yet`] : d.open ? [false, `${file} · ${d.open} placeholder${d.open > 1 ? 's' : ''} or TBD left`] : [true, file];
+  const brief = docStep(k.brief, 'docs/PROJECT_BRIEF.md');
   const steps = [
-    [k.brief, 'Goal, users, scope and business rules', 'docs/PROJECT_BRIEF.md'],
-    [k.constitution, 'Non-negotiables and quality rules', 'docs/CONSTITUTION.md'],
-    [k.brief, 'Stack', 'ADRs in docs/decisions/'],
-    [k.brief, 'Design direction and tool', `docs/DESIGN.md · tool: ${ds.provider || 'agent-html'}, approval: ${ds.approval || 'key-screens'}`],
-    [k.brief, 'Keys and accounts you provide', reqs.length ? `${reqs.length} listed · ${reqs.filter((r) => r.met || r.status !== 'needed').length} done` : 'none listed'],
-    [S.tasks.length > 0, 'First tasks', S.tasks.length ? `${S.tasks.length} on the board` : 'none yet'],
-  ];
+    [...brief, 'Goal, users, scope and business rules'],
+    [...docStep(k.constitution, 'docs/CONSTITUTION.md'), 'Non-negotiables and quality rules'],
+    [brief[0] && k.adrs > 0, k.adrs ? `${k.adrs} ADR${k.adrs > 1 ? 's' : ''} accepted by you in docs/decisions/` : 'no ADR accepted by you yet', 'Stack'],
+    [k.design_direction && k.design_set, `${k.design_direction ? 'docs/DESIGN.md filled' : 'docs/DESIGN.md direction empty'} · tool: ${ds.provider || 'agent-html'}, approval: ${ds.approval || 'key-screens'}${k.design_set ? '' : ' · UI paths not set'}`, 'Design direction and tool'],
+    [reqs.length > 0 || (brief[0] && k.planner_tasks > 0), reqs.length ? `${reqs.length} listed · ${reqs.filter((r) => r.met || r.status !== 'needed').length} done` : 'none listed', 'Keys and accounts you provide'],
+    [k.planner_tasks > 0, k.planner_tasks ? `${k.planner_tasks} planner task${k.planner_tasks > 1 ? 's' : ''} on the board` : 'no planner tasks yet', 'First tasks'],
+  ].map(([ok, sub, title]) => [ok, title, sub]);
   $('#kicksteps').innerHTML = steps.map(([ok, title, sub]) => `<div class="step"><span class="tick ${ok ? 'done' : ''}" aria-hidden="true"></span><div class="w">${esc(title)}<small>${esc(sub)}</small></div><span class="sr">${ok ? 'done' : 'not done'}</span></div>`).join('');
 }
 $('#startkick').onclick = () => {
@@ -1292,7 +1293,7 @@ $('#chatinput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e
 
 // ================= live updates =================
 function renderAll() {
-  if (!view) view = !S.kickoff?.brief && !S.tasks.length ? 'kickoff' : 'overview';
+  if (!view) view = !S.kickoff?.brief?.exists && !S.tasks.length ? 'kickoff' : 'overview';
   renderHeader(); renderRail(); renderAttention(); renderProgress(); renderDesigns(); renderDecisions(); renderKickoff(); renderNav(); renderViews(); renderChatControls();
   if (review && $('#reviewdlg').open && !$('#reviewdlg').contains(document.activeElement)) renderReview();
   const typing = $('#agentdlg').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox';

@@ -65,7 +65,7 @@ Targets ≥ 44 px for buttons and CTAs (copy button 36 px high inside a 44 px ba
 
 1. DECISION: Hero pitch "Run a team of AI coding agents on your repo, with you in charge." — names the what (agents on a repo) and the trust point for tech leads in one line.
 2. DECISION: Quick start = 4 steps on the **mock runtime** first (clone + init, set `default_runtime` to `mock`, add task + `./dashboard.sh` + Start loop, switch back + `claude --agent orchestrator`). Every command is from `node harness/cli.mjs help` or the README; `mock` is a configured runtime in `harness.config.json`.
-3. DECISION: Fonts: the mockup loads IBM Plex from Google Fonts only for preview. The built page should **self-host** Plex woff2 (OFL) in `site/fonts/` with the system fallback stack, because the brief says no tracking / third-party requests.
+3. DECISION: Fonts: the mockup loads IBM Plex from Google Fonts only for preview. The built page **self-hosts** Plex woff2 (OFL) in `site/fonts/` with the system fallback stack, because the brief says no tracking / third-party requests.
 4. DECISION: Footer and GitHub links are absolute github.com URLs, not `../README.md`: only `site/` is published to Pages, so relative links out of `site/` would break.
 5. DECISION: Copy strips comments so pasted commands run cleanly; failure selects the text instead of failing silently.
 6. DECISION: Icons are simple inline 24 px stroke SVGs in `accent` on `accent-bg` tiles, no icon library.

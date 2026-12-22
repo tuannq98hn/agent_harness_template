@@ -16,6 +16,8 @@ How work moves through the harness. The loop is `harness/loop.mjs`; the dashboar
 | explorer | `finder` | Read-only search on a mid-size model; answers `ask` with paths + line ranges |
 
 Instances are configured in `harness.config.json`; role rules in `agents/<role>.md`.
+Only the planner and orchestrator create or cancel tasks; the CLI lets every other agent change only
+its own task (`$HARNESS_TASK`). Others report new work with `issue add`.
 
 ## Task lifecycle
 

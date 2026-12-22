@@ -44,6 +44,9 @@ const askReq = prompt.match(/## Mode: direct request from (\S+)[\s\S]*## Request
 // Runs a harness CLI command and returns its output even when it fails.
 const tryCli = (...args) => { try { return cli(...args); } catch (e) { return `${(e.stdout || '').trim()} ${(e.stderr || '').trim()}`.trim(); } };
 const task = prompt.match(/# Your task: (T-\d+)/);
+const role = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'harness.config.json'), 'utf8')).agents.find((a) => a.id === process.env.HARNESS_AGENT)?.role; } catch { return null; } })();
+const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(ROOT, rel)), { recursive: true }); fs.writeFileSync(path.join(ROOT, rel), text); tool('Write', { file_path: rel }); };
+const slug = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'feature';
 
 if (askReq) {
   const [, caller, request] = askReq;
@@ -87,6 +90,17 @@ if (askReq) {
     fs.appendFileSync(path.join(ROOT, f), '\n<!-- mock fix -->\n- Root cause: mock root cause\n');
     tool('Edit', { file_path: f });
   }
+  if (role === 'planner') {
+    const feature = (prompt.match(/# Your task: T-\d+ — Plan (.+)/) || [, 'feature'])[1].trim();
+    const dir = `docs/design/${slug(feature)}/`;
+    const d = cli('task', 'add', `Design: ${feature}`, '--role', 'designer', '--design', dir, '--human-approval', '--accept', 'design covers the screen');
+    const dId = d.match(/T-\d+/)[0];
+    cli('task', 'add', `Build ${feature}`, '--role', 'implementer', '--deps', dId, '--design', dir, '--accept', `${feature} works`);
+  }
+  if (role === 'designer') {
+    const dir = (prompt.match(/Write the design to (docs\/design\/[^\s.]+\/)/) || [])[1];
+    if (dir) write(`${dir}README.md`, `# ${id} mock design\n\nOne screen, light and dark.\n`);
+  }
   if (/needs-human/i.test(prompt)) {
     cli('task', 'block', id, '--reason', 'Mock agent: which API version should I target?');
     say('Blocked and asked the human a question.');
@@ -98,6 +112,17 @@ if (askReq) {
   // Chat turn
   const last = prompt.split('## Message from the operator').pop().trim();
   await sleep(delay / 2);
+  const kickoff = role === 'orchestrator' && last.match(/^Kickoff:\s*(.+)/m);
+  if (kickoff) {
+    const idea = kickoff[1].trim();
+    write('docs/PROJECT_BRIEF.md', `# Project brief: ${idea}\n\n## Problem\nMock kickoff for ${idea}.\n\n## Scope\nMVP, in order:\n1. ${idea}\n`);
+    write('docs/CONSTITUTION.md', `# Constitution: ${idea}\n\n- Quality over speed.\n`);
+    cli('design', 'set', '--provider', 'agent-html', '--approval', 'key-screens', '--ui-paths', 'src/**/*.html');
+    cli('task', 'add', `Plan ${idea}`, '--role', 'planner', '--priority', 'P1', '--desc', `Spec and tasks for ${idea}`);
+    say(`Kickoff done for "${idea}": brief, constitution, design settings and a planner task.`);
+    console.log(JSON.stringify({ type: 'result', result: lastSaid, is_error: false }));
+    process.exit(0);
+  }
   const askIt = last.match(/ask (\S+?):\s*(.+)/);
   if (askIt) {
     tool('Bash', { command: `node harness/cli.mjs ask ${askIt[1]} "${askIt[2]}"` });

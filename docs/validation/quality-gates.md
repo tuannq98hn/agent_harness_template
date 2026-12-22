@@ -10,6 +10,10 @@ Run:
 bash scripts/agent/run_quality_gate.sh
 ```
 
+The harness's own tests (`harness/test/`) include a whole-flow run on the mock runtime in a temp
+project: kickoff in the dashboard chat, plan, design with human approval, build, review. No tokens.
+Run only that one: `node --test --test-name-pattern "whole flow" harness/test/loop.test.mjs`.
+
 ## Gate Categories
 
 | Gate | Required When | Examples |

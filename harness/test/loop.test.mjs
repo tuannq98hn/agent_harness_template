@@ -148,3 +148,47 @@ test('task cancel closes a task with a reason; req done --value reaches the prom
   cli(dir, 'req', 'add', 'Stripe', '--env', 'STRIPE_KEY');
   assert.throws(() => cli(dir, 'req', 'done', 'R-002', '--value', 'sk_live_x'), /Secrets go in .env/);
 });
+
+test('only the planner and orchestrator create tasks; other agents change only their own task', () => {
+  const dir = project();
+  cli(dir, 'task', 'add', 'Mine'); cli(dir, 'task', 'add', 'Other');
+  const as = (agent, task, ...args) => execFileSync('node', [path.join(dir, 'harness/cli.mjs'), ...args], { cwd: dir, encoding: 'utf8', stdio: 'pipe', env: { ...humanEnv, HARNESS_ROOT: dir, HARNESS_AGENT: agent, HARNESS_TASK: task } });
+  const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'harness.config.json'), 'utf8'));
+  const idOf = (role) => cfg.agents.find((a) => a.role === role).id;
+  const dev = idOf('implementer');
+  assert.throws(() => as(dev, 'T-001', 'task', 'add', 'Try the loop'), /Only the planner or orchestrator/);
+  assert.throws(() => as(dev, 'T-001', 'task', 'cancel', 'T-002', '--reason', 'x'), /only cancel its own task/);
+  assert.match(as(dev, 'T-001', 'task', 'note', 'T-002', 'fyi'), /noted/);
+  assert.match(as(dev, 'T-001', 'task', 'submit', 'T-001', '--summary', 'done'), /submitted/);
+  assert.match(as(idOf('planner'), '', 'task', 'add', 'Planned'), /created/);
+});
+
+test('whole flow on the mock runtime: kickoff in chat, plan, design, human approval, build', async () => {
+  const dir = project();
+  const port = 41000 + Math.floor(Math.random() * 2000);
+  const { spawn } = await import('node:child_process');
+  const srv = spawn('node', [path.join(dir, 'harness/server.mjs')], { cwd: dir, env: { ...humanEnv, HARNESS_ROOT: dir, HARNESS_PORT: String(port), MOCK_DELAY_MS: '5' }, stdio: 'pipe' });
+  try {
+    const base = `http://127.0.0.1:${port}`;
+    const api = async (p, body) => (await fetch(base + p, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})).json();
+    for (let i = 0; i < 100; i++) { try { await api('/api/state'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+    const orch = (await api('/api/state')).agents.find((a) => a.role === 'orchestrator').id;
+    await api(`/api/chat/${orch}/send`, { message: 'Kickoff: recipe box' });
+    let state;
+    for (let i = 0; i < 200; i++) { state = await api('/api/state'); if (state.tasks.length) break; await new Promise((r) => setTimeout(r, 100)); }
+    assert.deepEqual(state.kickoff.brief, { exists: true, open: 0 });
+    assert.equal(state.kickoff.design_set, true);
+    assert.equal(state.kickoff.planner_tasks, 1);
+    assert.equal((await fetch(`${base}/fonts/fonts.css`)).status, 200);
+
+    assert.equal(run(dir, 'T-001').status, 'done');
+    let design = run(dir, 'T-002');
+    assert.equal(design.role, 'designer');
+    assert.equal(design.awaiting_approval, true);
+    assert.ok(fs.existsSync(path.join(dir, design.design, 'README.md')));
+    cli(dir, 'task', 'approve', 'T-002');
+    const build = run(dir, 'T-003');
+    assert.equal(build.status, 'done');
+    assert.equal(build.design, design.design);
+  } finally { srv.kill(); }
+});

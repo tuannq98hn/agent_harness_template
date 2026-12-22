@@ -24,5 +24,5 @@ Status: approved by the human and built in `harness/dashboard/index.html`.
 
 Ground `#EEF0EC`, panel `#FFFFFF`, ink `#17201B`, muted `#56625B`, line `#D9DDD6`, accent and running `#2B54C7`,
 done `#1F7A4D`, waiting `#C9790E` (text `#8A4B00` on `#FBEFD9`), error `#9A2117`.
-Type: IBM Plex Sans, IBM Plex Mono for ids, code and times. Radius 7 px controls, 9–10 px panels.
+Type: IBM Plex Sans, IBM Plex Mono for ids, code and times, self-hosted in `harness/dashboard/fonts/` (OFL). Radius 7 px controls, 9–10 px panels.
 Dark theme: same structure, derive from the current dashboard's dark palette.

@@ -23,6 +23,7 @@ const CONTRACT = `
 - If you are blocked or need a human decision: node harness/cli.mjs task block <ID> --reason "<question>"
   (this sets the task to pending and opens an issue). Then stop.
 - Found a bug or risk outside your task? node harness/cli.mjs issue add "<title>" --type bug --task <ID>
+- Only the planner and orchestrator create or cancel tasks; other agents change only their own task.
 - Do not mark tasks done yourself. The loop marks done after the quality gate and review pass.
 - Need a quick answer or small change from another agent (any runtime)?
   node harness/cli.mjs ask <agent> "<self-contained request>" [--readonly]  (details: asking-agents skill)
