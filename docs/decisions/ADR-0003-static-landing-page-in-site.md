@@ -11,7 +11,7 @@ The harness itself has zero npm dependencies. `docs/` holds internal agent docs 
 - The page lives in `site/` (`index.html`, `styles.css`, assets next to them). Plain HTML and CSS, no build step,
   no framework, no npm dependencies; JavaScript only if a feature truly needs it.
 - All links and assets are relative so the page works from the file system and under a Pages sub-path.
-- Deploy later with a GitHub Actions workflow that uploads `site/` as the Pages artifact.
+- Deployed by `.github/workflows/pages.yml`, which checks the links and uploads `site/` as the Pages artifact on every push to `main` that touches `site/`.
 
 ## Alternatives
 - `docs/index.html` with "Deploy from branch /docs": no workflow, but publishes internal agent docs.

@@ -80,5 +80,5 @@ Targets ≥ 44 px for buttons and CTAs (copy button 36 px high inside a 44 px ba
 
 ## Open for the human
 
-- **Repo URL**: `OWNER` is a placeholder in clone and GitHub links (the origin remote is a local path). Implementer replaces it once known.
+- **Repo URL**: links point to github.com/tuannq98hn/agent_harness_template.
 - No LICENSE file in the repo, so the footer has no license link.
