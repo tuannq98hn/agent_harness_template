@@ -112,6 +112,18 @@ test('human approval: review passes, task waits for the human, approve makes it 
   assert.equal(t.status, 'done');
 });
 
+test('the board auto-expands an open bug issue into a reproduce+fix task', () => {
+  const dir = project();
+  cli(dir, 'issue', 'add', 'Login crashes', '--type', 'bug');
+  spawnSync('node', [path.join(dir, 'harness/loop.mjs'), '--once'], {
+    cwd: dir, encoding: 'utf8', timeout: 60000,
+    env: { ...humanEnv, HARNESS_ROOT: dir, MOCK_DELAY_MS: '5' },
+  });
+  const all = JSON.parse(fs.readFileSync(path.join(dir, '.harness/tasks.json'), 'utf8')).tasks;
+  assert.ok(all.some((t) => t.role === 'tester' && t.issue_ref === 'I-001'), 'reproduce task created from the bug');
+  assert.ok(all.some((t) => t.role === 'implementer' && t.issue_ref === 'I-001'), 'fix task created from the bug');
+});
+
 test('design first: a UI change without a design sends the task to a designer', () => {
   const dir = project();
   cli(dir, 'design', 'set', '--ui-paths', '*.tsx');

@@ -20,7 +20,7 @@ import {
   ROOT, P, ensureState, loadConfig, loadRole, getTasks, updateTask, addIssue, updateIssue, getIssues,
   getAgents, setAgent, writeJson, readJson, mutate, logActivity, unavailableRuntimes, runtimeOf, pidAlive, now,
   readDoc, bugReportPath, syncSkills, syncAgents, worktreesOn, getLimits, getHealth, limitPolicy, setAgentsRuntime, boardBlockers,
-  addTask, reqBlockedTasks, getReqs, envNames, reqMet, reqHint, designConfig,
+  addTask, createBugTasks, reqBlockedTasks, getReqs, envNames, reqMet, reqHint, designConfig,
 } from './lib/store.mjs';
 import { globRe } from './hooks/no-comments.mjs';
 import { snapshot, changedSince } from './lib/changes.mjs';
@@ -512,6 +512,12 @@ async function runBoard() {
     const waitingOnLimit = new Set();
     const stopWhy = await applyLimitPolicy();
     if (stopWhy) { stopping = true; stopReason = stopWhy; log(stopWhy); continue; }
+
+    for (const i of getIssues()) {
+      if (i.type === 'bug' && i.status !== 'done') {
+        try { createBugTasks(i.id, { repro: true }, 'loop'); } catch {}
+      }
+    }
 
     for (const t of readyTasks()) {
       if (running.size >= max_parallel || iterations >= max_iterations) break;
